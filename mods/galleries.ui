@@ -132,7 +132,7 @@
         <Card key={p.id} gap={2} padding={3}>
           <Box height={60} radius="lg" background="surface-tertiary" />
           <Text size="sm" weight="semibold" maxLines={1}>{str(p.owner, 120)}</Text>
-          <Text size="xs" color="secondary">Shared a gallery with you. Nothing comes in until you follow them.</Text>
+          <Text size="xs" color="secondary">Shared a gallery with you. Nothing comes in until you follow them. Follow only people you know: a gallery runs its own code when you open it.</Text>
           <Row><Button variant="outline" onClick={() => follow(p.owner)}>Follow</Button></Row>
         </Card>
       ))}
@@ -151,10 +151,12 @@
           <Input value={askEmail} placeholder="Their Blob email" onChange={setAskEmail} />
           <Row gap={2}><Button onClick={requestGallery}>Request</Button><Button variant="ghost" onClick={() => { setAsking(false); setAskEmail(""); }}>Cancel</Button></Row>
           <Text size="xs" color="tertiary">Puts a note telling them to make a gallery in your message box, for you to send.</Text>
+          <Row gap={2} align="start"><Icon name="triangle-alert" size={14} color="amber" /><Text size="xs" color="secondary" flex={1} minWidth={0}>Only request galleries from people you know. A gallery is a small website that runs its own code when you open it, so open galleries only from people you trust.</Text></Row>
         </Card>
       )}
     </Grid>
   )}
+  {home && <Card variant="soft" padding={3}><Row gap={2} align="start"><Icon name="triangle-alert" size={14} color="amber" /><Text size="xs" color="secondary" flex={1} minWidth={0}>Only add people you know. A gallery is a small website that runs its own code when you open it, so open galleries only from people you trust.</Text></Row></Card>}
   {home && okPeers.length === 0 && pendingPeers.length === 0 && <Text size="sm" color="tertiary">No one has shared a gallery with you yet. Request one, or share yours from My gallery.</Text>}
 
   {!home && (me || viewing) && (
@@ -296,6 +298,7 @@
           <Card gap={3}>
             <Title size="sm">Who sees it</Title>
             <Text size="xs" color="secondary">People your Blob has talked with show up here. Your gallery is shared, view-only, with exactly the people switched on.</Text>
+            <Row gap={2} align="start"><Icon name="triangle-alert" size={14} color="amber" /><Text size="xs" color="secondary" flex={1} minWidth={0}>Only add people you know. Galleries are small websites that run their own code, so only switch on Show theirs for people you trust.</Text></Row>
             {audience.length === 0 && <Text size="sm" color="secondary">No connections yet. Refresh brings in your Blob contacts, or add someone by email.</Text>}
             {audience.map((a) => (
               <Row key={a.id} gap={3} align="center">
