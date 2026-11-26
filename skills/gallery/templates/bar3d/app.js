@@ -30,8 +30,8 @@ const name = text(profile.name, 60) || "Gallery";
 $("sign").textContent = name;
 $("headline").textContent = text(profile.headline, 120);
 document.title = `${name} · Blob Gallery`;
-if (profile.bio) { const b = document.createElement("span"); b.textContent = text(profile.bio, 400) + " · "; $("foot").append(b); }
-$("foot").append(document.createTextNode("A Blob Gallery"));
+if (profile.bio) { const b = document.createElement("span"); b.textContent = text(profile.bio, 400); $("foot").append(b); }
+
 
 const items = (Array.isArray(data.items) ? data.items : []).slice(0, 24).map((it, i) => ({
   title: text(it.title, 60) || "Untitled",
