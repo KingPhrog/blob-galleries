@@ -66,7 +66,29 @@ const buttons = items.map((it, i) => {
   nav.append(b);
   return b;
 });
-const placeButtons = () => buttons.forEach((b, i) => { const p = bar.screenOf(i, false); if (p) { b.style.left = p.x + "px"; b.style.top = p.y + "px"; } });
+// A brass name tag on the shelf lip under each project, in real text so it's always crisp.
+const tags = items.map((it) => {
+  const t = document.createElement("span");
+  t.className = "tag" + (it.draft ? " is-draft" : "");
+  t.textContent = it.title;
+  t.setAttribute("aria-hidden", "true");
+  nav.append(t);
+  return t;
+});
+const placeButtons = () => {
+  const tagW = Math.max(64, Math.min(170, innerWidth / Math.max(4, items.length + 2)));
+  items.forEach((_, i) => {
+    const p = bar.screenOf(i, false); if (p) { buttons[i].style.left = p.x + "px"; buttons[i].style.top = p.y + "px"; }
+    const base = bar.screenOf(i, "base"), t = tags[i];
+    if (base) {
+      t.style.left = base.x + "px"; t.style.top = base.y + 4 + "px"; t.style.maxWidth = tagW + "px";
+      // The longest word must fit whole: shrink the type rather than break or clip it.
+      const longest = Math.max(...items[i].title.split(/\s+/).map((w) => w.length), 1);
+      t.style.fontSize = Math.max(9, Math.min(15, innerWidth * .0105, (tagW - 18) / (longest * .78))) + "px";
+    }
+    t.style.visibility = current >= 0 || busy ? "hidden" : "visible"; // out of the way while the bartender works
+  });
+};
 
 // ---- hover plate, kept inside the window -------------------------------------------------
 const plate = $("plate");
@@ -96,21 +118,29 @@ function positionPlate() {
 canvas.addEventListener("pointermove", (e) => { if (current < 0 && !busy) { const i = bar.pick(e.offsetX, e.offsetY); if (i !== hover) setHover(i); } });
 canvas.addEventListener("pointerleave", () => setHover(-1));
 canvas.addEventListener("click", (e) => {
-  if (busy) return;
+  if (busy || current >= 0) return; // with a bottle out, any click puts it back (below)
   const i = bar.pick(e.offsetX, e.offsetY);
-  if (i >= 0) choose(i); else if (current >= 0) putBack();
+  if (i >= 0) choose(i);
 });
+// With a bottle on the counter, a click anywhere puts it back, except on the bubble's
+// own buttons (Open the demo) and inside its scrolling description.
+document.addEventListener("click", (e) => {
+  if (current < 0 || busy) return;
+  if (e.target.closest("#b-demo, .desc-wrap")) return;
+  e.stopPropagation();
+  putBack();
+}, true);
 
 // ---- serving ----------------------------------------------------------------------------
 const bubble = $("bubble");
 async function choose(i) {
   if (busy) return;
-  if (current === i) return putBack();
-  if (current >= 0) await putBack();
+  if (current >= 0) return putBack();
   busy = true; current = i;
   setHover(-1);
   $("hint").style.opacity = "0";
   document.body.querySelector(".bar").classList.add("serving");
+  placeButtons();
   await bar.serve(i);
   showBubble(items[i]);
   busy = false;
@@ -141,7 +171,7 @@ async function putBack() {
   document.body.querySelector(".bar").classList.remove("serving");
   const back = current;
   await bar.putBack();
-  current = -1; busy = false;
+  current = -1; busy = false; placeButtons();
   $("hint").style.opacity = "1";
   buttons[back]?.focus({ preventScroll: true });
 }

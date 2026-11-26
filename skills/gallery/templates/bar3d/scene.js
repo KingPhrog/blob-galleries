@@ -15,34 +15,33 @@ const lathe = (pts, s = 1) => new THREE.LatheGeometry(pts.map(([r, y]) => new TH
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 function labelTexture(title, kind, color) {
-  const c = document.createElement("canvas");
-  c.width = 512; c.height = 320;
+  // 1024 × 640 label; text stays in the middle 60%, which faces the camera, so the
+  // curve of the bottle never bends or hides a letter.
+  const W = 1024, H = 640, c = document.createElement("canvas");
+  c.width = W; c.height = H;
   const g = c.getContext("2d");
-  g.fillStyle = "#f4ead6"; g.fillRect(0, 0, 512, 320);
-  g.strokeStyle = color; g.lineWidth = 10; g.strokeRect(18, 18, 476, 284);
-  g.fillStyle = "#3b2414"; g.textAlign = "center"; g.textBaseline = "middle";
-  // Fit the title: shrink, then wrap onto two lines, never clip.
+  g.fillStyle = "#f4ead6"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = color; g.lineWidth = 14; g.strokeRect(150, 40, W - 300, H - 80);
+  g.lineWidth = 4; g.strokeRect(168, 58, W - 336, H - 116);
+  g.fillStyle = "#2e1b10"; g.textAlign = "center"; g.textBaseline = "middle";
+  const maxW = W - 400, serif = (s) => `700 ${s}px "Cormorant Garamond", Georgia, serif`;
   const words = String(title).toUpperCase().split(/\s+/).filter(Boolean);
-  let lines = [words.join(" ")], size = 96;
-  const fits = (ls, s) => { g.font = `700 ${s}px "Cormorant Garamond", Georgia, serif`; return ls.every((l) => g.measureText(l).width <= 360); };
-  while (size > 64 && !fits(lines, size)) size -= 4;
-  if (!fits(lines, size) && words.length > 1) {
-    let best = null;
+  const width = (l, s) => { g.font = serif(s); return g.measureText(l).width; };
+  const fitSize = (ls, max) => { let s = max; while (s > 30 && ls.some((l) => width(l, s) > maxW)) s -= 2; return s; };
+  let lines = [words.join(" ")], size = fitSize(lines, 150);
+  if (size < 110 && words.length > 1) {
     for (let k = 1; k < words.length; k++) {
-      const ls = [words.slice(0, k).join(" "), words.slice(k).join(" ")];
-      let s = 80; while (s > 28 && !fits(ls, s)) s -= 4;
-      if (!best || s > best.s) best = { ls, s };
+      const ls = [words.slice(0, k).join(" "), words.slice(k).join(" ")], s2 = fitSize(ls, 130);
+      if (s2 > size) { lines = ls; size = s2; }
     }
-    lines = best.ls; size = best.s;
   }
-  while (size > 20 && !fits(lines, size)) size -= 2;
-  g.font = `700 ${size}px "Cormorant Garamond", Georgia, serif`;
-  const top = 150 - ((lines.length - 1) * size * 0.55);
-  lines.forEach((l, i) => g.fillText(l, 256, top + i * size * 1.05));
-  g.font = '500 30px Inter, sans-serif'; g.fillStyle = "#8a6a4a";
-  g.fillText(String(kind).toUpperCase(), 256, 262);
+  g.font = serif(size);
+  const lh = size * 1.02, block = lh * lines.length, y0 = H * .44 - block / 2 + lh / 2;
+  lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
+  g.font = '600 46px Inter, sans-serif'; g.fillStyle = "#8a6a4a";
+  g.fillText(String(kind).toUpperCase().split("").join(" "), W / 2, H - 130);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
 }
 
@@ -150,8 +149,8 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
     if (!filler) {
       const r = Math.max(...prof.slice(1, 4).map(([x]) => x)) * 1.015;
       const bodyTop = prof.find(([x, y]) => y > .1 && x < r * .9)?.[1] || .4;
-      const h = Math.min(.32, bodyTop * .68);
-      label = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32, 1, true, -1.05, 2.1), new THREE.MeshStandardMaterial({ map: labelTexture(item.title, item.kind, item.color), roughness: .7, transparent: !!item.draft, opacity: item.draft ? .7 : 1 }));
+      const h = Math.min(r * 2.4 / 1.6, bodyTop * .72);
+      label = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48, 1, true, -1.2, 2.4), new THREE.MeshStandardMaterial({ map: labelTexture(item.title, item.kind, item.color), roughness: .7, transparent: !!item.draft, opacity: item.draft ? .7 : 1 }));
       label.position.y = Math.max(.08 + h / 2, bodyTop * .48);
       g.add(label);
     }
@@ -163,7 +162,7 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
     const r = Math.floor(i / perRow), k = i % perRow, cnt = r < rows - 1 ? perRow : n - r * perRow;
     const x = -SHELF_W / 2 + SHELF_W * (k + .5) / cnt;
     const g = makeBottle(item, i, false);
-    const sc = Math.min(1.25, .88 / g.userData.height); g.scale.set(sc * 1.35, sc, sc * 1.35);
+    const sc = Math.min(1.35, .8 / g.userData.height); g.scale.set(sc * 1.35, sc, sc * 1.35);
     g.position.set(x, rowY[r], SHELF_Z);
     g.rotation.y = 0;
     if (item.draft) g.traverse((m) => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity *= .82; } });
@@ -229,7 +228,7 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
     return { pivot, hand };
   };
   const armL = arm(-1), armR = arm(1);
-  const restX = Math.min(SHELF_W / 2 + .7, 3.8);
+  let restX = SHELF_W / 2 + .75;
   tender.position.set(restX, 0, -.25);
   scene.add(tender);
 
@@ -240,22 +239,28 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
     camera.aspect = w / h;
     const portrait = w / h < 1;
     camera.fov = portrait ? 52 : 38;
-    const halfW = SHELF_W / 2 + (portrait ? .15 : 1.3);
+    restX = portrait ? SHELF_W / 2 + 1.6 : SHELF_W / 2 + .75; // on a phone he waits off to the side and walks in
+    if (!tweens.length && served < 0) tender.position.x = restX;
+    const halfW = portrait ? SHELF_W / 2 + .15 : restX + .85; // the bartender's arms stay in frame
     const dist = Math.max(7.2, halfW / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)) + 2;
     camera.position.set(0, portrait ? 2.1 : 2.25, SHELF_Z + dist);
     // Pull back until the top of the back bar sits below the sign, so nothing overlaps.
     let d = dist;
     const top = new THREE.Vector3();
-    for (let k = 0; k < 30; k++) {
+    camera.clearViewOffset();
+    const place = () => {
       camera.position.set(0, portrait ? 2.1 : 2.25, SHELF_Z + d);
       camera.lookAt(0, 1.95, SHELF_Z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       top.set(0, 4.06, SHELF_Z - .28).project(camera);
-      if ((1 - top.y) / 2 * h >= topInset() + 10) break;
-      d += .35;
-    }
+      return (1 - top.y) / 2 * h;
+    };
+    for (let k = 0; k < 30 && place() < topInset() + 10; k++) d += .35;
+    // Slide the picture up (no change of angle) so the bar sits just under the sign.
+    place(); top.set(-2.4, 4.62, .1).project(camera); // the lamps' tops
+    const gap = (1 - top.y) / 2 * h - (topInset() + 16);
+    if (gap > 0) camera.setViewOffset(w, h, 0, gap, w, h);
     scene.fog.near = d + 1; scene.fog.far = d + 12;
   };
-  fit();
 
   // ---- picking and projection ------------------------------------------------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -269,7 +274,7 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
   const screenOf = (i, top = true) => {
     const b = bottles[i]; if (!b) return null;
     b.group.updateMatrixWorld();
-    v.set(0, top ? b.group.userData.height : b.group.userData.height / 2, 0).applyMatrix4(b.group.matrixWorld).project(camera);
+    v.set(0, top === 'base' ? 0 : top ? b.group.userData.height : b.group.userData.height / 2, 0).applyMatrix4(b.group.matrixWorld).project(camera);
     return { x: (v.x + 1) / 2 * canvas.clientWidth, y: (1 - v.y) / 2 * canvas.clientHeight };
   };
 
@@ -330,6 +335,7 @@ export function createBar(canvas, { items, accent, reduced, topInset = () => 0 }
     renderer.render(scene, camera);
     anim = requestAnimationFrame(frame);
   }
+  fit();
   anim = requestAnimationFrame(frame);
 
   return {
