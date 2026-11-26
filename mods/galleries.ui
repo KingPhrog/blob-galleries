@@ -1,0 +1,339 @@
+{@ const [profiles] = state("profile", []) }
+{@ const [mine] = state("items", []) }
+{@ const [audience] = state("audience", []) }
+{@ const [peers] = state("peers", []) }
+{@ const [peerItems] = state("peerItems", []) }
+{@ const [who, setWho] = state("gal_who", "home") }
+{@ const [pick, setPick] = state("gal_pick", "") }
+{@ const [mode, setMode] = state("gal_mode", "view") }
+{@ const [editing, setEditing] = state("gal_editing", "") }
+{@ const [draft, setDraft] = state("gal_draft", {}) }
+{@ const [pdraft, setPdraft] = state("gal_pdraft", {}) }
+{@ const [newEmail, setNewEmail] = state("gal_new_email", "") }
+{@ const me = profiles[0] || null }
+
+{@ const THEMES = [{value: "garden", label: "Garden"}, {value: "museum", label: "Museum"}, {value: "sky", label: "Night sky"}, {value: "shelf", label: "Bookshelf"}, {value: "bar", label: "Bar"}] }
+{@ const GLYPHS = ["daisy", "tulip", "rose", "sunflower", "bluebell", "clover"] }
+{@ const KINDS = ["app", "demo", "design", "research", "code", "writing", "other"] }
+{@ const SWATCHES = ["#e8738a", "#f59e0b", "#84cc16", "#14b8a6", "#3b82f6", "#8b5cf6", "#ec4899", "#64748b"] }
+{@ const HOSTS = ["youtube.com", "youtu.be", "vimeo.com", "loom.com", "github.com", "blob.new"] }
+
+{@ const str = (v, max) => { const s = (v === null || v === undefined ? "" : String(v)).replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, " ").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 1) + "…" : s; } }
+{@ const safeColor = (c, f) => (/^#[0-9a-fA-F]{6}$/.test(String(c || "")) ? String(c) : f) }
+{@ const safeTheme = (t) => (["garden", "museum", "sky", "shelf", "bar"].includes(t) ? t : "garden") }
+{@ const safeGlyph = (g, i) => (GLYPHS.includes(g) ? g : GLYPHS[i % GLYPHS.length]) }
+{@ const hostOf = (u) => { const m = /^https:\/\/([a-z0-9.-]+)(?:\/|$)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; } }
+{@ const safeLink = (u) => {
+  const s = String(u || "").trim();
+  if (/^blob-cloud:(artifact\/[a-z0-9-]{8,96}|table\/pages\/record\/[A-Za-z0-9_-]{1,64})$/.test(s)) return s;
+  if (/[@\s\\]/.test(s.split("/").slice(0, 3).join("/"))) return "";
+  const h = hostOf(s);
+  return h && /^https:\/\/[a-z0-9.-]+(\/[^\s]*)?$/i.test(s) && HOSTS.some((x) => h === x || h.endsWith("." + x)) ? s : "";
+} }
+{@ const hash = (s) => { let h = 2166136261; const t = String(s || ""); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1540483477); h ^= h >>> 15; return h >>> 0; } }
+{@ const sigOf = (it) => {
+  const s = JSON.stringify([it.title || "", it.tagline || "", it.description || "", it.kind || "", String(it.tags || ""), it.glyph || "", it.color || "", it.demo_url || ""]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return "v1-" + h.toString(36) + "-" + s.length.toString(36);
+} }
+{@ const liveOf = (it) => it.status === "published" && it.approved_sig && it.approved_sig === sigOf(it) }
+{@ const stateOf = (it) => it.status === "hidden" ? "Hidden" : liveOf(it) ? "Live" : it.status === "published" ? "Changed, approve again" : "Draft" }
+{@ const stateColor = (s) => s === "Live" ? "green" : s === "Draft" ? "amber" : s === "Hidden" ? "gray" : "red" }
+{@ const tagsOf = (t) => String(t || "").split(",").map((x) => str(x, 20)).filter(Boolean).slice(0, 5) }
+
+{@ const myItems = mine.slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) }
+{@ const okPeers = peers.filter((p) => p.status === "ok").sort((a, b) => String(a.name).localeCompare(String(b.name))) }
+{@ const pendingPeers = peers.filter((p) => p.status === "pending") }
+{@ const viewing = who === "me" || who === "home" ? null : okPeers.find((p) => p.owner === who) || null }
+{@ const home = who === "home" || (who !== "me" && !viewing) }
+{@ const isMe = !home && who === "me" }
+{@ const [asking, setAsking] = state("gal_asking", false) }
+{@ const [askEmail, setAskEmail] = state("gal_ask_email", "") }
+{@ const gal = isMe
+  ? {name: str(me ? me.name : "", 60) || "My gallery", headline: str(me ? me.headline : "", 120), bio: str(me ? me.bio : "", 400), theme: safeTheme(me ? me.theme : ""), accent: safeColor(me ? me.accent : "", "#e8738a"), owner: ""}
+  : {name: str(viewing.name, 60) || viewing.owner, headline: str(viewing.headline, 120), bio: str(viewing.bio, 400), theme: safeTheme(viewing.theme), accent: safeColor(viewing.accent, "#e8738a"), owner: str(viewing.owner, 120)} }
+{@ const shown = (isMe ? myItems.filter((it) => it.status !== "hidden") : peerItems.filter((it) => it.owner === who).sort((a, b) => (a.position ?? 0) - (b.position ?? 0))).slice(0, 24).map((it, i) => ({
+  id: it.id, title: str(it.title, 60) || "Untitled", tagline: str(it.tagline, 120), description: str(it.description, 700), kind: KINDS.includes(it.kind) ? it.kind : "other",
+  tags: tagsOf(it.tags), glyph: safeGlyph(it.glyph, i), color: safeColor(it.color, "#e8738a"), link: safeLink(it.demo_url), live: isMe ? liveOf(it) : true, rec: it,
+})) }
+{@ const sel = shown.find((x) => x.id === pick) || null }
+{@ const choose = (id) => setPick(pick === id ? "" : id) }
+
+{@ const safeSite = (id) => (/^[a-z0-9-]{8,96}$/.test(String(id || "")) ? "blob-cloud:artifact/" + String(id) : "") }
+
+{@ const openLink = (l) => { if (safeLink(l)) ui.open(safeLink(l)); } }
+{@ const linkLabel = (l) => l.startsWith("blob-cloud:") ? "Opens in Blob" : "Opens " + hostOf(l) }
+
+{@ const writeItem = (it, values) => ui.write("gallery_items", values, it.id) }
+{@ const approve = (it) => { ui.write("gallery_items", {status: "published", approved_sig: sigOf(it)}, it.id); ui.toast("Approved " + str(it.title, 40) + ". Publish to share it."); } }
+{@ const move = (i, d) => { const a = myItems[i], b = myItems[i + d]; if (!a || !b) return; ui.write("gallery_items", {position: i + d}, a.id); ui.write("gallery_items", {position: i}, b.id); } }
+{@ const saveDraft = (it) => { const v = {}; ["title", "tagline", "description", "demo_url", "tags", "color", "glyph", "kind"].forEach((k) => { if (draft[k] !== undefined) v[k] = draft[k]; }); if (v.color && !safeColor(v.color, "")) delete v.color; ui.write("gallery_items", v, it.id); setEditing(""); setDraft({}); } }
+{@ const dv = (it, k) => draft[k] !== undefined ? draft[k] : (it[k] ?? "") }
+{@ const pv = (k) => pdraft[k] !== undefined ? pdraft[k] : (me ? me[k] ?? "" : "") }
+{@ const saveProfile = () => { if (!me) return; ui.write("gallery_profile", pdraft, me.id); setPdraft({}); ui.toast("Saved. Publish to share the change."); } }
+{@ const addPerson = () => { const e = newEmail.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { ui.toast("That doesn't look like an email"); return; } const ex = audience.find((a) => String(a.email).toLowerCase() === e); if (ex) ui.write("gallery_audience", {allowed: true, follow: true}, ex.id); else ui.write("gallery_audience", {email: e, name: "", allowed: true, follow: true, source: "manual"}); setNewEmail(""); } }
+{@ const follow = (owner) => { const ex = audience.find((a) => String(a.email).toLowerCase() === owner); if (ex) ui.write("gallery_audience", {follow: true}, ex.id); else ui.write("gallery_audience", {email: owner, name: "", allowed: false, follow: true, source: "request"}); ui.toast("Following. Refresh to bring their gallery in."); } }
+{@ const dirty = myItems.some((it) => it.status === "published" && !liveOf(it)) }
+
+{@ const requestGallery = () => {
+  const e = askEmail.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { ui.toast("That doesn't look like an email"); return; }
+  const ex = audience.find((a) => String(a.email).toLowerCase() === e);
+  if (ex) ui.write("gallery_audience", {follow: true}, ex.id); else ui.write("gallery_audience", {email: e, name: "", allowed: false, follow: true, source: "request"});
+  setAskEmail(""); setAsking(false);
+  ui.ask("Let " + e + " know through their Blob that they should make a Blob gallery: send a short note that Galleries lets people on Blob show their connections select projects and demos, with the plugin to install, github.com/KingPhrog/blob-galleries.");
+} }
+{@ const openPeer = (p) => { if (p.site_check === "verified" && safeSite(p.site_item)) ui.open(safeSite(p.site_item)); else { setWho(p.owner); setPick(""); } } }
+{@ const peerItemCount = (owner) => peerItems.filter((x) => x.owner === owner).length }
+
+<Col gap={5} padding={{x: 2, y: 2}}>
+  <Row align="center" justify="between" wrap gap={3}>
+    <Row gap={2} align="center" flex={1} minWidth={0}>
+      {!home && <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => { setWho("home"); setPick(""); }}><Icon name="arrow-left" size={18} color="secondary" /></Press>}
+      <Col gap={1} flex={1} minWidth={0}>
+        <Title size="xl">{home ? "Galleries" : isMe ? "My gallery" : gal.name}</Title>
+        <Text size="sm" color="secondary" maxLines={1}>{home ? "Galleries the people you're connected with on Blob shared with you." : isMe ? "What you show, how it looks, and who sees it." : "Shared with you by " + gal.owner}</Text>
+      </Col>
+    </Row>
+    <Row gap={2}>
+      {home && <Button variant="ghost" onClick={() => ui.send("Sync my galleries: run the gallery skill's sync.mjs and tell me what came in.")}>Refresh</Button>}
+      {home && me && <Button onClick={() => { setWho("me"); setPick(""); setMode("view"); }}>My gallery</Button>}
+      {isMe && <Button variant="soft" onClick={() => ui.ask("Turn my project at ~/Code/ into a gallery item with the gallery skill")}>Add a project</Button>}
+    </Row>
+  </Row>
+
+  {!me && (
+    <Card variant="soft" gap={3} padding={5}>
+      <Row gap={3} align="center"><Icon name="flower-2" size={22} color="pink" /><Title size="md">Plant your gallery</Title></Row>
+      <Text size="sm" color="secondary">Set up your gallery's tables, then turn a project into your first item. Nothing is shared until you approve an item and publish.</Text>
+      <Row><Button onClick={() => ui.send("Set up my Blob gallery with the gallery skill (run setup.mjs with my name), then sync my connections.")}>Set up my gallery</Button></Row>
+    </Card>
+  )}
+
+  {home && (
+    <Grid columns={3} gap={3}>
+      {okPeers.map((p) => (
+        <Press key={p.id} radius="xl" border clip hoverBackground="surface-secondary" onPress={() => openPeer(p)}>
+          <Col gap={0}>
+            <Box height={84} background={"linear-gradient(135deg, " + safeColor(p.accent, "#e8738a") + ", #1f1410)"} />
+            <Col gap={1} padding={3}>
+              <Text weight="semibold" maxLines={1}>{str(p.name, 40) || str(p.owner, 40)}</Text>
+              <Text size="xs" color="secondary" maxLines={2}>{str(p.headline, 120) || " "}</Text>
+              <Row gap={2} align="center" justify="between">
+                <Text size="xs" color="tertiary">{(p.items || peerItemCount(p.owner)) + " projects"}</Text>
+                {p.site_check === "verified" ? <Badge color="green">Checked</Badge> : p.site_check === "blocked" ? <Badge color="red">Blocked</Badge> : <Badge color="gray">List only</Badge>}
+              </Row>
+            </Col>
+          </Col>
+        </Press>
+      ))}
+      {pendingPeers.map((p) => (
+        <Card key={p.id} gap={2} padding={3}>
+          <Box height={60} radius="lg" background="surface-tertiary" />
+          <Text size="sm" weight="semibold" maxLines={1}>{str(p.owner, 120)}</Text>
+          <Text size="xs" color="secondary">Shared a gallery with you. Nothing comes in until you follow them.</Text>
+          <Row><Button variant="outline" onClick={() => follow(p.owner)}>Follow</Button></Row>
+        </Card>
+      ))}
+      {!asking && (
+        <Press radius="xl" border="2px dashed rgba(128,128,128,.45)" hoverBackground="surface-secondary" onPress={() => setAsking(true)}>
+          <Col align="center" justify="center" gap={2} padding={4} height={168}>
+            <Icon name="plus" size={28} color="secondary" />
+            <Text size="sm" weight="medium">Request a gallery</Text>
+            <Text size="xs" color="tertiary" textAlign="center">Ask someone on Blob to share theirs</Text>
+          </Col>
+        </Press>
+      )}
+      {asking && (
+        <Card gap={3} padding={4}>
+          <Text size="sm" weight="semibold">Request a gallery</Text>
+          <Input value={askEmail} placeholder="Their Blob email" onChange={setAskEmail} />
+          <Row gap={2}><Button onClick={requestGallery}>Request</Button><Button variant="ghost" onClick={() => { setAsking(false); setAskEmail(""); }}>Cancel</Button></Row>
+          <Text size="xs" color="tertiary">Puts a note telling them to make a gallery in your message box, for you to send.</Text>
+        </Card>
+      )}
+    </Grid>
+  )}
+  {home && okPeers.length === 0 && pendingPeers.length === 0 && <Text size="sm" color="tertiary">No one has shared a gallery with you yet. Request one, or share yours from My gallery.</Text>}
+
+  {!home && (me || viewing) && (
+    <Col gap={3}>
+      <Row align="end" justify="between" wrap gap={3}>
+        <Col gap={1} flex={1} minWidth={0}>
+          {gal.headline && <Text color="secondary">{gal.headline}</Text>}
+        </Col>
+        {isMe && me && <Segmented value={mode} options={[{value: "view", label: "Overview"}, {value: "edit", label: "Edit"}]} onChange={setMode} />}
+      </Row>
+
+      {!isMe && (
+        <Col gap={3}>
+          {viewing.site_check === "verified" && safeSite(viewing.site_item) && (
+            <Card variant="soft" gap={3} padding={5}>
+              <Row gap={3} align="center"><Box size={12} radius="full" background={gal.accent} /><Title size="md">Walk into {gal.name}'s gallery</Title></Row>
+              <Text size="sm" color="secondary">It opens in a tab of its own, as {gal.name} designed it. Checked by your Blob: it can't read your Blob, spend your credits, or send anything anywhere.</Text>
+              <Row><Button onClick={() => ui.open(safeSite(viewing.site_item))}>Open gallery</Button></Row>
+            </Card>
+          )}
+          {viewing.site_check === "unverified" && (
+            <Card variant="soft" gap={2}>
+              <Text size="sm" weight="semibold">Their gallery site couldn't be checked</Text>
+              <Text size="xs" color="secondary">{str(viewing.problem, 200)} Their projects are listed below instead.</Text>
+            </Card>
+          )}
+          {viewing.site_check === "blocked" && (
+            <Card variant="soft" gap={2}>
+              <Text size="sm" weight="semibold" color="red">Their gallery site was blocked</Text>
+              <Text size="xs" color="secondary">{str(viewing.problem, 300)}</Text>
+            </Card>
+          )}
+        </Col>
+      )}
+
+      {isMe && me && mode === "view" && (
+        <Card variant="soft" gap={3} padding={5}>
+          <Row gap={3} align="center"><Box size={12} radius="full" background={gal.accent} /><Title size="md">Your gallery</Title></Row>
+          <Text size="sm" color="secondary">{me.preview_item ? "Your gallery is its own site, so it can look like anything: HTML, CSS, and JavaScript, opened in a full tab. The preview shows drafts too; the shared version only what you approved." : "Build your gallery as a full-window site: a bar, a garden, a spaceship, anything you describe."}</Text>
+          <Row gap={2} wrap>
+            {safeSite(me.preview_item) && <Button onClick={() => ui.open(safeSite(me.preview_item))}>Walk in (preview)</Button>}
+            {safeSite(me.site_item) && <Button variant="outline" onClick={() => ui.open(safeSite(me.site_item))}>What others see</Button>}
+            {!me.preview_item && <Button onClick={() => ui.send("Build my gallery site with the gallery skill: start from the bar template and build my preview.")}>Build my gallery</Button>}
+            <Button variant="soft" onClick={() => ui.ask("Redesign my gallery site with the gallery-design skill so it looks like ")}>Change the look</Button>
+            {me.preview_item && <Button variant="ghost" onClick={() => ui.send("Rebuild my gallery preview with the gallery skill so it shows my latest items.")}>Refresh preview</Button>}
+          </Row>
+        </Card>
+      )}
+
+      {(!isMe || mode === "view") && shown.length > 0 && (
+        <Col gap={2}>
+          <Caption>{isMe ? "Your items" : "Their items"}</Caption>
+          <Grid minChildWidth={200} gap={2}>
+            {shown.map((it) => (
+              <Press key={it.id} padding={3} radius="lg" border={sel && sel.id === it.id ? "2px solid " + it.color : true} hoverBackground="surface-secondary" onPress={() => choose(it.id)}>
+                <Col gap={1}>
+                  <Row gap={2} align="center"><Box size={10} radius="full" background={it.color} /><Text size="sm" weight="semibold" maxLines={1} flex={1} minWidth={0}>{it.title}</Text>{isMe && !it.live && <Text size="xs" color="tertiary">draft</Text>}</Row>
+                  {it.tagline && <Text size="xs" color="secondary" maxLines={2}>{it.tagline}</Text>}
+                </Col>
+              </Press>
+            ))}
+          </Grid>
+          {sel && (
+            <Card gap={3} border={"1px solid " + sel.color}>
+              <Row align="start" justify="between" gap={3}>
+                <Col gap={1} flex={1} minWidth={0}><Title size="md">{sel.title}</Title>{sel.tagline && <Text color="secondary">{sel.tagline}</Text>}</Col>
+                <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => setPick("")}><Icon name="x" size={16} color="secondary" /></Press>
+              </Row>
+              <Row gap={1} wrap><Badge color="gray">{sel.kind}</Badge>{sel.tags.map((t) => <Badge key={t}>{t}</Badge>)}{isMe && <Badge color={stateColor(stateOf(sel.rec))}>{stateOf(sel.rec)}</Badge>}</Row>
+              {sel.description && <Text size="sm">{sel.description}</Text>}
+              {sel.link && <Row gap={3} align="center"><Button onClick={() => openLink(sel.link)}>Open the demo</Button><Text size="xs" color="tertiary">{linkLabel(sel.link)}</Text></Row>}
+            </Card>
+          )}
+        </Col>
+      )}
+
+
+      {isMe && me && mode === "edit" && (
+        <Col gap={4}>
+          <Card gap={4}>
+            <Title size="sm">Look</Title>
+            <Grid columns="md" gap={3}>
+              <Col gap={1}><Label>Name</Label><Input value={pv("name")} onChange={(v) => setPdraft({...pdraft, name: v})} /></Col>
+              <Col gap={1}><Label>Headline</Label><Input value={pv("headline")} placeholder="Builds tools for biology" onChange={(v) => setPdraft({...pdraft, headline: v})} /></Col>
+            </Grid>
+            <Col gap={1}><Label>About you</Label><Textarea value={pv("bio")} placeholder="A few lines for the people you share with" onChange={(v) => setPdraft({...pdraft, bio: v})} /></Col>
+            {Object.keys(pdraft).length > 0 && <Row gap={2}><Button onClick={saveProfile}>Save</Button><Button variant="ghost" onClick={() => setPdraft({})}>Cancel</Button></Row>}
+            <Col gap={1}><Label>How it looks</Label><Text size="xs" color="secondary">Your gallery is a site of its own. Describe any look and Blob builds it.</Text><Row><Button variant="outline" onClick={() => ui.ask("Redesign my gallery site with the gallery-design skill so it looks like ")}>Change the look</Button></Row></Col>
+            <Col gap={1}>
+              <Label>Accent</Label>
+              <Row gap={2} wrap>{SWATCHES.map((c) => <Press key={c} padding={1} radius="full" border={gal.accent === c ? "2px solid currentColor" : "2px solid transparent"} onPress={() => ui.write("gallery_profile", {accent: c}, me.id)}><Box size={20} radius="full" background={c} /></Press>)}</Row>
+            </Col>
+          </Card>
+
+          <Card gap={3}>
+            <Row justify="between" align="center"><Title size="sm">Items</Title><Text size="xs" color="tertiary">Only Live items are shared</Text></Row>
+            {myItems.length === 0 && <Text size="sm" color="secondary">No items yet. Use Add a project to turn one of your projects into a safe gallery item.</Text>}
+            {myItems.map((it, i) => (
+              <Col key={it.id} gap={2}>
+                <Row gap={3} align="center">
+                  <Box size={12} radius="full" background={safeColor(it.color, "#e8738a")} />
+                  <Col flex={1} minWidth={0} gap={0}>
+                    <Text size="sm" weight="semibold" maxLines={1}>{str(it.title, 60) || "Untitled"}</Text>
+                    <Text size="xs" color="secondary" maxLines={1}>{str(it.tagline, 120)}</Text>
+                  </Col>
+                  <Badge color={stateColor(stateOf(it))}>{stateOf(it)}</Badge>
+                  <Row gap={1}>
+                    <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => move(i, -1)}><Icon name="arrow-up" size={14} color="secondary" /></Press>
+                    <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => move(i, 1)}><Icon name="arrow-down" size={14} color="secondary" /></Press>
+                    <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => { setEditing(editing === it.id ? "" : it.id); setDraft({}); }}><Icon name="pencil" size={14} color="secondary" /></Press>
+                  </Row>
+                  {!liveOf(it) && it.status !== "hidden" && <Button variant="soft" onClick={() => approve(it)}>Approve</Button>}
+                  {it.status !== "hidden" ? <Button variant="ghost" onClick={() => writeItem(it, {status: "hidden"})}>Hide</Button> : <Button variant="ghost" onClick={() => writeItem(it, {status: "draft"})}>Unhide</Button>}
+                </Row>
+                {editing === it.id && (
+                  <Card variant="soft" gap={3}>
+                    <Grid columns="md" gap={3}>
+                      <Col gap={1}><Label>Title</Label><Input value={dv(it, "title")} onChange={(v) => setDraft({...draft, title: v})} /></Col>
+                      <Col gap={1}><Label>Tagline</Label><Input value={dv(it, "tagline")} onChange={(v) => setDraft({...draft, tagline: v})} /></Col>
+                    </Grid>
+                    <Col gap={1}><Label>Description</Label><Textarea value={dv(it, "description")} onChange={(v) => setDraft({...draft, description: v})} /></Col>
+                    <Grid columns="md" gap={3}>
+                      <Col gap={1}><Label>Demo link</Label><Input value={dv(it, "demo_url")} placeholder="blob-cloud:artifact/… or https://youtu.be/…" onChange={(v) => setDraft({...draft, demo_url: v})} />{dv(it, "demo_url") && !safeLink(dv(it, "demo_url")) && <Text size="xs" color="red">Not allowed: a Blob item, or https on {HOSTS.join(", ")}</Text>}</Col>
+                      <Col gap={1}><Label>Tags</Label><Input value={dv(it, "tags")} placeholder="protein design, ml" onChange={(v) => setDraft({...draft, tags: v})} /></Col>
+                    </Grid>
+                    <Grid columns="md" gap={3}>
+                      <Col gap={1}><Label>Drawn as</Label><Select value={dv(it, "glyph") || "daisy"} options={GLYPHS} onChange={(v) => setDraft({...draft, glyph: v})} /></Col>
+                      <Col gap={1}><Label>Kind</Label><Select value={dv(it, "kind") || "other"} options={KINDS} onChange={(v) => setDraft({...draft, kind: v})} /></Col>
+                    </Grid>
+                    <Row gap={2} wrap>{SWATCHES.map((c) => <Press key={c} padding={1} radius="full" border={dv(it, "color") === c ? "2px solid currentColor" : "2px solid transparent"} onPress={() => setDraft({...draft, color: c})}><Box size={18} radius="full" background={c} /></Press>)}</Row>
+                    <Text size="xs" color="tertiary">Saving changes what it says, so it waits for your Approve again. Words you add yourself aren't leak-scanned until you publish.</Text>
+                    <Row gap={2}><Button onClick={() => saveDraft(it)} disabled={Object.keys(draft).length === 0 || (draft.demo_url !== undefined && draft.demo_url !== "" && !safeLink(draft.demo_url))}>Save</Button><Button variant="ghost" onClick={() => { setEditing(""); setDraft({}); }}>Cancel</Button></Row>
+                  </Card>
+                )}
+              </Col>
+            ))}
+          </Card>
+
+          <Card gap={3}>
+            <Title size="sm">Who sees it</Title>
+            <Text size="xs" color="secondary">People your Blob has talked with show up here. Your gallery is shared, view-only, with exactly the people switched on.</Text>
+            {audience.length === 0 && <Text size="sm" color="secondary">No connections yet. Refresh brings in your Blob contacts, or add someone by email.</Text>}
+            {audience.map((a) => (
+              <Row key={a.id} gap={3} align="center">
+                <Col flex={1} minWidth={0} gap={0}>
+                  <Text size="sm" weight="medium" maxLines={1}>{str(a.name, 60) || str(a.email, 120)}</Text>
+                  {a.name && <Text size="xs" color="tertiary" maxLines={1}>{str(a.email, 120)}</Text>}
+                </Col>
+                {a.shared_at && <Badge color="green">shared</Badge>}
+                <Toggle label="Sees mine" value={!!a.allowed} onChange={(v) => ui.write("gallery_audience", {allowed: v}, a.id)} />
+                <Toggle label="Show theirs" value={!!a.follow} onChange={(v) => ui.write("gallery_audience", {follow: v}, a.id)} />
+              </Row>
+            ))}
+            <Row gap={2} align="center">
+              <Box flex={1} minWidth={0}><Input value={newEmail} placeholder="Add someone by their Blob email" onChange={setNewEmail} /></Box>
+              <Button variant="outline" onClick={addPerson}>Add</Button>
+            </Row>
+          </Card>
+
+          <Card gap={3}>
+            <Title size="sm">Never publish</Title>
+            <Text size="xs" color="secondary">Client names, codenames, unreleased products: one a line. The gallery skill refuses any item that mentions them, and publishing checks again. This list never leaves your Space.</Text>
+            <Textarea value={pv("private_terms")} placeholder={"Acme Corp\nProject Nightjar"} onChange={(v) => setPdraft({...pdraft, private_terms: v})} />
+            {pdraft.private_terms !== undefined && <Row><Button onClick={saveProfile}>Save</Button></Row>}
+          </Card>
+
+          <Card variant="soft" gap={3}>
+            <Row justify="between" align="center" wrap gap={3}>
+              <Col gap={1} flex={1} minWidth={0}>
+                <Title size="sm">Publish</Title>
+                <Text size="xs" color="secondary">{me.published_at ? "Last published " + String(me.published_at).slice(0, 10) + ". " + str(me.publish_note, 300) : "Not published yet."}</Text>
+                {dirty && <Text size="xs" color="red">Some items changed since you approved them and won't be shared until you approve them again.</Text>}
+              </Col>
+              <Button onClick={() => ui.send("Publish my gallery: run the gallery skill's publish.mjs with --dry-run, show me what goes out and who it's shared with, then publish once I say yes.")}>Publish changes</Button>
+            </Row>
+          </Card>
+        </Col>
+      )}
+    </Col>
+  )}
+</Col>
+

@@ -1,0 +1,53 @@
+{
+  "mods": [
+    {
+      "id": "galleries",
+      "name": "Galleries",
+      "slot": "pane",
+      "program": "mods/galleries.ui",
+      "sidebar": {
+        "title": "Galleries",
+        "icon": "flower-2"
+      },
+      "reads": {
+        "profile": {
+          "table": "gallery_profile",
+          "limit": 1
+        },
+        "items": {
+          "table": "gallery_items",
+          "sort": "position",
+          "limit": 100
+        },
+        "audience": {
+          "table": "gallery_audience",
+          "sort": "name",
+          "limit": 300
+        },
+        "peers": {
+          "table": "gallery_peers",
+          "sort": "name",
+          "limit": 200
+        },
+        "peerItems": {
+          "table": "gallery_peer_items",
+          "sort": "position",
+          "limit": 2000
+        }
+      },
+      "writes": [
+        "gallery_profile",
+        "gallery_items",
+        "gallery_audience"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "open-galleries",
+      "title": "Open Galleries",
+      "opens": "galleries"
+    }
+  ]
+}
+

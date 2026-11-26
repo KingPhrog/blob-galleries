@@ -1,0 +1,171 @@
+:root {
+  --accent: #f5a524;
+  --wood: #5a3420;
+  --wood-dark: #2e1a0f;
+  --ink: #f6ead8;
+  --counter-top: 70vh;
+  --bt-w: clamp(130px, 13vw, 190px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #120a06; }
+body { font-family: Inter, system-ui, sans-serif; color: var(--ink); overflow: hidden; }
+
+.bar { position: relative; height: 100vh; min-height: 560px; overflow: hidden; isolation: isolate; }
+
+/* ---- the back wall ---------------------------------------------------- */
+.wall {
+  position: absolute; inset: 0 0 calc(100vh - var(--counter-top)) 0; z-index: 1;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 120px),
+    linear-gradient(180deg, #2a160c 0%, #3a2112 55%, #24130a 100%);
+  display: flex; flex-direction: column; align-items: center; padding-top: 4.5vh;
+}
+.wall::after { /* mirror behind the bottles */
+  content: ""; position: absolute; left: 6%; right: 6%; top: 30%; bottom: 4%;
+  border-radius: 6px; z-index: -1;
+  background: linear-gradient(115deg, rgba(255,255,255,.05), rgba(255,255,255,.01) 40%, rgba(255,255,255,.06) 60%, rgba(255,255,255,.015));
+  box-shadow: inset 0 0 0 6px #4a2a17, inset 0 0 40px rgba(0,0,0,.6);
+}
+.lamps { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-around; pointer-events: none; }
+.lamps span { width: 2px; height: 4vh; background: #111; position: relative; }
+.lamps span::after {
+  content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  width: 46px; height: 22px; border-radius: 46px 46px 6px 6px; background: #1d1208;
+  box-shadow: 0 18px 60px 26px color-mix(in oklab, var(--accent) 30%, transparent);
+}
+.lamps span::before {
+  content: ""; position: absolute; left: 50%; top: calc(100% + 20px); transform: translateX(-50%);
+  width: 18px; height: 8px; border-radius: 50%; background: #ffe3a3; filter: blur(2px);
+}
+
+.neon {
+  margin: 1.5vh 0 0; font-family: Yellowtail, cursive; font-weight: 400;
+  font-size: clamp(40px, 7vw, 84px); line-height: 1; color: #fff7e8;
+  text-shadow: 0 0 6px #fff, 0 0 18px var(--accent), 0 0 42px var(--accent), 0 0 80px var(--accent);
+  animation: flicker 7s infinite;
+}
+@keyframes flicker { 0%, 92%, 100% { opacity: 1 } 93% { opacity: .55 } 94% { opacity: 1 } 96% { opacity: .7 } 97% { opacity: 1 } }
+.headline { margin: .6vh 0 0; font-family: "Cormorant Garamond", serif; font-size: clamp(15px, 1.6vw, 20px); color: #e9d4b6; letter-spacing: .04em; }
+.hint { position: absolute; z-index: 4; top: calc(var(--counter-top) + 1.6vh); left: 0; right: 0; text-align: center; margin: 0; font-size: 13px; color: #c9ad8a; letter-spacing: .05em; transition: opacity .3s; }
+
+/* ---- shelves and bottles ---------------------------------------------- */
+.backbar { position: relative; width: min(1180px, 88vw); flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 3vh; padding: 3vh 0 calc(var(--bt-w) * 1.1); }
+.shelf { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; height: 24vh; min-height: 130px; padding: 0 2%; }
+.shelf .filler { height: 62%; opacity: .38; filter: saturate(.6) brightness(.7); pointer-events: none; }
+.shelf .filler svg { height: 100%; width: auto; display: block; }
+.shelf.decor { height: 11vh; min-height: 70px; }
+.shelf.decor .filler { height: 88%; }
+.shelf::after { /* glass shelf with an underglow */
+  content: ""; position: absolute; left: -2%; right: -2%; bottom: -6px; height: 8px; border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,.08));
+  box-shadow: 0 6px 22px 2px color-mix(in oklab, var(--accent) 55%, transparent), 0 2px 0 rgba(0,0,0,.5);
+}
+.bottle {
+  all: unset; position: relative; cursor: pointer; display: block; height: 100%;
+  transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.2,.8,.2,1), filter .25s;
+}
+.bottle svg { height: 100%; width: auto; display: block; overflow: visible; }
+.bottle:hover, .bottle:focus-visible { transform: translateY(-10px) rotate(-2deg); filter: drop-shadow(0 0 16px var(--c)) drop-shadow(0 10px 10px rgba(0,0,0,.5)); }
+.bottle:focus-visible { outline: none; }
+.bottle.draft { opacity: .55; }
+.bottle.gone { visibility: hidden; }
+.plate {
+  position: absolute; left: 50%; top: calc(100% + 16px); transform: translate(-50%, -6px);
+  white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s;
+  background: #1a0f08ee; border: 1px solid color-mix(in oklab, var(--c) 60%, #000); border-radius: 8px;
+  padding: 6px 10px; font-size: 12px; color: #f3e3c9; z-index: 5; text-align: center;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+.plate b { display: block; font-family: "Cormorant Garamond", serif; font-size: 16px; color: #fff; }
+.bottle:hover .plate, .bottle:focus-visible .plate { opacity: 1; transform: translate(-50%, 0); }
+.empty { text-align: center; color: #c9ad8a; font-family: "Cormorant Garamond", serif; font-size: 22px; }
+
+/* ---- bartender -------------------------------------------------------- */
+.bartender {
+  position: absolute; z-index: 2; left: 50%; bottom: calc(100vh - var(--counter-top) - var(--bt-w) * .62);
+  width: var(--bt-w); height: calc(var(--bt-w) * 1.667); margin-left: calc(var(--bt-w) / -2);
+  transition: left .7s cubic-bezier(.45,.05,.35,1);
+}
+.bartender.walking .b-body { animation: step .35s ease-in-out infinite; }
+@keyframes step { 50% { transform: translateY(-4px) } }
+.bartender svg { width: 100%; height: 100%; display: block; }
+.bartender .b-body { animation: breathe 4s ease-in-out infinite; transform-origin: 60px 200px; }
+@keyframes breathe { 50% { transform: scaleY(1.012) } }
+.arm { transition: transform .3s ease; }
+.arm-left { transform-origin: 30px 104px; }
+.arm-right { transform-origin: 90px 104px; animation: polish 2.4s ease-in-out infinite; }
+@keyframes polish { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-16deg) } }
+.bartender.reach .arm-right { animation: none; transform: rotate(-150deg); }
+.bartender.carry .arm-right { animation: none; transform: rotate(-60deg); }
+.bartender.busy .arm-right { animation: none; }
+.eye { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes blink { 0%, 96%, 100% { transform: scaleY(1) } 98% { transform: scaleY(.1) } }
+
+/* ---- counter ---------------------------------------------------------- */
+.counter { position: absolute; z-index: 3; left: 0; right: 0; top: var(--counter-top); bottom: 0; }
+.counter .top {
+  height: 5.5vh; min-height: 34px;
+  background: linear-gradient(180deg, #a86b3f 0%, #7d4a2a 45%, #5a3420 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 10px 26px rgba(0,0,0,.6);
+}
+.counter .front {
+  position: absolute; top: 5.5vh; left: 0; right: 0; bottom: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 3px, transparent 3px 160px),
+    linear-gradient(180deg, #3d2212, #1e1009);
+}
+.counter .rail { position: absolute; left: 0; right: 0; top: 34%; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #f2d48c, #a9822f 60%, #6d5420); box-shadow: 0 4px 10px rgba(0,0,0,.6); }
+
+.spot { position: absolute; z-index: 4; width: 0; height: 0; left: 50%; top: calc(var(--counter-top) + 2.6vh); }
+.carried { position: fixed; z-index: 6; pointer-events: none; transform-origin: 50% 100%; }
+.carried svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 18px var(--c)) drop-shadow(0 12px 12px rgba(0,0,0,.55)); }
+
+/* ---- speech bubble ---------------------------------------------------- */
+.bubble {
+  position: absolute; z-index: 7; width: min(420px, 86vw);
+  left: calc(50% + 110px); bottom: calc(100vh - var(--counter-top) + 60px);
+  background: #fffaf0; color: #2a1a12; border-radius: 22px; padding: 20px 22px 18px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  transform-origin: 0% 100%; animation: pop .28s cubic-bezier(.2,1.4,.4,1);
+}
+.bubble::before { content: ""; position: absolute; left: -16px; bottom: 26px; border: 12px solid transparent; border-right: 18px solid #fffaf0; border-left: 0; }
+.bubble[hidden] { display: none; }
+@keyframes pop { from { transform: scale(.6); opacity: 0 } }
+.bubble .kind { margin: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #9a6a3a; }
+.bubble h2 { margin: 2px 0 2px; font-family: "Cormorant Garamond", serif; font-size: 30px; line-height: 1.05; }
+.bubble .tagline { margin: 0 0 10px; font-weight: 600; font-size: 14px; color: #5a3a24; }
+.bubble .desc { margin: 0; font-size: 14px; line-height: 1.55; min-height: 3em; white-space: pre-wrap; }
+.bubble .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.bubble .tags span { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: #f1e3cc; color: #6b4524; }
+.bubble .actions { display: flex; gap: 8px; margin-top: 14px; }
+.bubble button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 99px; padding: 8px 16px; cursor: pointer; border: 0; }
+.bubble .demo { background: #2a1a12; color: #fff7e8; }
+.bubble .demo:hover { background: #4a2c18; }
+.bubble .back { background: transparent; color: #6b4524; box-shadow: inset 0 0 0 1.5px #d9c3a2; }
+.bubble .close { position: absolute; top: 10px; right: 12px; background: none; font-size: 22px; line-height: 1; padding: 4px 8px; color: #9a7a5a; }
+
+.foot { position: absolute; z-index: 4; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 12px; color: #9b7d5b; letter-spacing: .04em; }
+.foot .bio { display: block; max-width: 640px; margin: 0 auto 6px; font-family: "Cormorant Garamond", serif; font-size: 17px; color: #d8bf9c; }
+
+@media (max-width: 760px) {
+  .bubble { left: 7vw; bottom: calc(100vh - var(--counter-top) + 150px); }
+  .bubble::before { display: none; }
+  .shelf { height: 13vh; min-height: 90px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}
+
+/* things on the counter */
+.counter .props { position: absolute; top: -3.4vh; left: 0; right: 0; height: 4vh; pointer-events: none; }
+.counter .props i { position: absolute; bottom: 0; display: block; }
+.counter .glass { width: 26px; height: 34px; border-radius: 3px 3px 8px 8px; background: linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,.35) 30%, rgba(255,255,255,.08) 60%, rgba(255,255,255,.2)); box-shadow: inset 0 -10px 0 rgba(245,165,36,.55); }
+.counter .coaster { width: 46px; height: 8px; border-radius: 50%; background: #e9dcc4; opacity: .8; }
+.counter .top::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5.5vh; background: linear-gradient(90deg, transparent, rgba(255,255,255,.12) 30%, transparent 55%, rgba(255,255,255,.08) 80%, transparent); pointer-events: none; }
+.stools { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 15vh; display: flex; justify-content: space-around; pointer-events: none; }
+.stools span { width: 12vw; max-width: 170px; height: 100%; position: relative; }
+.stools span::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3.2vh; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, #7a2a24, #3a120f); box-shadow: 0 6px 18px rgba(0,0,0,.6); }
+.stools span::after { content: ""; position: absolute; left: 50%; top: 2.5vh; bottom: 0; width: 10px; margin-left: -5px; background: linear-gradient(90deg, #6d5420, #f2d48c, #6d5420); }
+
