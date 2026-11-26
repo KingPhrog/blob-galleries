@@ -50,8 +50,30 @@ if (!items.length) $("hint").textContent = "The shelves are empty tonight.";
 await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
 await Promise.all(["700 40px 'Cormorant Garamond'", "500 30px Inter"].map((f) => document.fonts.load(f).catch(() => {})));
 
+// ---- fit the part of the page that's really on screen ----------------------------------------
+// Some hosts show a frame larger than its visible box. The browser reports the visible part of
+// our page through an IntersectionObserver with the top-level viewport as root, so lay out there.
+const barEl = $("bar");
+const view = { x: 0, y: 0, w: innerWidth, h: innerHeight };
+const setView = (r) => {
+  const x = Math.max(0, Math.round(r.left)), y = Math.max(0, Math.round(r.top));
+  const w = Math.round(Math.min(innerWidth - x, r.width)), h = Math.round(Math.min(innerHeight - y, r.height));
+  if (w < 120 || h < 120) return;
+  if (x === view.x && y === view.y && w === view.w && h === view.h) return;
+  Object.assign(view, { x, y, w, h });
+  barEl.style.setProperty("--vx", x + "px"); barEl.style.setProperty("--vy", y + "px");
+  barEl.style.setProperty("--vw", w + "px"); barEl.style.setProperty("--vh", h + "px");
+};
+const probe = $("probe");
+const io = new IntersectionObserver((es) => { const e = es[es.length - 1]; if (e.isIntersecting) setView(e.intersectionRect); }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+io.observe(probe);
+// Observing again makes it report at once, so every resize gets a fresh measure.
+const remeasure = () => { io.unobserve(probe); io.observe(probe); };
+addEventListener("resize", remeasure);
+setInterval(remeasure, 1500); // a host can move its clip without resizing us
+
 const canvas = $("scene");
-const bar = createBar(canvas, { items, accent, reduced, topInset: () => document.querySelector(".sign").getBoundingClientRect().bottom });
+const bar = createBar(canvas, { items, accent, reduced, topInset: () => document.querySelector(".sign").getBoundingClientRect().bottom - barEl.getBoundingClientRect().top });
 $("loading").classList.add("done");
 
 // ---- keyboard layer: one real button per bottle, placed over it ---------------------
@@ -76,7 +98,7 @@ const tags = items.map((it) => {
   return t;
 });
 const placeButtons = () => {
-  const tagW = Math.max(64, Math.min(170, innerWidth / Math.max(4, items.length + 2)));
+  const tagW = Math.max(64, Math.min(170, view.w / Math.max(4, items.length + 2)));
   items.forEach((_, i) => {
     const p = bar.screenOf(i, false); if (p) { buttons[i].style.left = p.x + "px"; buttons[i].style.top = p.y + "px"; }
     const base = bar.screenOf(i, "base"), t = tags[i];
@@ -84,7 +106,7 @@ const placeButtons = () => {
       t.style.left = base.x + "px"; t.style.top = base.y + 4 + "px"; t.style.maxWidth = tagW + "px";
       // The longest word must fit whole: shrink the type rather than break or clip it.
       const longest = Math.max(...items[i].title.split(/\s+/).map((w) => w.length), 1);
-      t.style.fontSize = Math.max(9, Math.min(15, innerWidth * .0105, (tagW - 18) / (longest * .78))) + "px";
+      t.style.fontSize = Math.max(9, Math.min(15, view.w * .0105, (tagW - 18) / (longest * .78))) + "px";
     }
     t.style.visibility = current >= 0 || busy ? "hidden" : "visible"; // out of the way while the bartender works
   });
@@ -109,7 +131,7 @@ function positionPlate() {
   if (hover < 0 || plate.hidden) return;
   const p = bar.screenOf(hover, true); if (!p) return;
   const w = plate.offsetWidth, h = plate.offsetHeight, m = 12;
-  const x = Math.min(innerWidth - m - w / 2, Math.max(m + w / 2, p.x));
+  const x = Math.min(view.w - m - w / 2, Math.max(m + w / 2, p.x));
   const below = p.y - h - 14 < m; // no room above: show it under the bottle's top
   plate.style.left = x + "px";
   plate.style.top = (below ? p.y + h + 40 : p.y) + "px";
@@ -180,6 +202,6 @@ $("b-back").addEventListener("click", putBack);
 addEventListener("keydown", (e) => { if (e.key === "Escape") putBack(); });
 
 const onResize = () => { bar.resize(); placeButtons(); positionPlate(); };
-addEventListener("resize", onResize);
+new ResizeObserver(onResize).observe(barEl);
 requestAnimationFrame(() => { placeButtons(); });
 setInterval(placeButtons, 1000);
