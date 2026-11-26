@@ -61,7 +61,7 @@ A gallery site is a static site, never an app with a server. Blob serves each on
 
 ## Set up
 
-When `gallery_profile` doesn't exist: `node scripts/setup.mjs --name "<their name>"`, then `node scripts/sync.mjs` to bring in their Blob contacts (each starts as not seeing their gallery). Tell them Galleries is in the sidebar and that nothing is shared until they approve an item and publish.
+When `gallery_profile` doesn't exist: `node scripts/setup.mjs --name "<their name>"`, then `node scripts/sync.mjs` to add their Blob contacts to their gallery list and check for galleries shared with them (each starts as not seeing their gallery). Tell them Galleries is in the sidebar and that nothing is shared until they approve an item and publish.
 
 ## Publish
 

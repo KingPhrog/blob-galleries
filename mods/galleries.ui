@@ -97,7 +97,7 @@
       </Col>
     </Row>
     <Row gap={2}>
-      {home && <Button variant="ghost" onClick={() => ui.send("Sync my galleries: run the gallery skill's sync.mjs and tell me what came in.")}>Refresh</Button>}
+      {home && <Button variant="ghost" onClick={() => ui.send("Check for galleries shared with me and add any new Blob contacts to my gallery list (run the gallery skill's sync.mjs), and tell me what came in.")}>Refresh</Button>}
       {home && me && <Button onClick={() => { setWho("me"); setPick(""); setMode("view"); }}>My gallery</Button>}
       {isMe && <Button variant="soft" onClick={() => ui.ask("Turn my project at ~/Code/ into a gallery item with the gallery skill")}>Add a project</Button>}
     </Row>
@@ -107,7 +107,7 @@
     <Card variant="soft" gap={3} padding={5}>
       <Row gap={3} align="center"><Icon name="flower-2" size={22} color="pink" /><Title size="md">Plant your gallery</Title></Row>
       <Text size="sm" color="secondary">Set up your gallery's tables, then turn a project into your first item. Nothing is shared until you approve an item and publish.</Text>
-      <Row><Button onClick={() => ui.send("Set up my Blob gallery with the gallery skill (run setup.mjs with my name), then sync my connections.")}>Set up my gallery</Button></Row>
+      <Row><Button onClick={() => ui.send("Set up my Blob gallery with the gallery skill (run setup.mjs with my name), then add my Blob contacts to my gallery list and check for galleries shared with me (run sync.mjs).")}>Set up my gallery</Button></Row>
     </Card>
   )}
 
