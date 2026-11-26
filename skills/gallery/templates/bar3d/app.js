@@ -1,0 +1,155 @@
+// The bar: a bottle behind the bar for each project. Hover to read its label, click and the
+// bartender brings it to the counter and tells you about it. All words come from
+// gallery-data.js and go on the page as text (textContent, canvas text), never as HTML.
+import { createBar } from "/scene.js";
+
+const data = window.GALLERY || { profile: {}, items: [] };
+const $ = (id) => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const HOSTS = ["youtube.com", "youtu.be", "vimeo.com", "loom.com", "github.com", "blob.new"];
+const GLYPHS = ["daisy", "tulip", "rose", "sunflower", "bluebell", "clover"];
+const KINDS = { app: "An app", demo: "A demo", design: "A design", research: "Research", code: "Code", writing: "Writing", other: "A project" };
+const safeColor = (c, f = "#f5a524") => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : f);
+const text = (v, max) => String(v ?? "").slice(0, max);
+const safeLink = (u) => {
+  const s = String(u || "");
+  if (/^blob-cloud:(artifact\/[a-z0-9-]{8,96}|table\/pages\/record\/[A-Za-z0-9_-]{1,64})$/.test(s)) return s;
+  try {
+    const url = new URL(s), h = url.hostname.toLowerCase();
+    if (url.protocol === "https:" && !url.username && !url.password && HOSTS.some((x) => h === x || h.endsWith("." + x))) return url.href;
+  } catch {}
+  return "";
+};
+
+// ---- the room's words ------------------------------------------------------------
+const profile = data.profile || {};
+const accent = safeColor(profile.accent);
+document.documentElement.style.setProperty("--accent", accent);
+const name = text(profile.name, 60) || "Gallery";
+$("sign").textContent = name;
+$("headline").textContent = text(profile.headline, 120);
+document.title = `${name} · Blob Gallery`;
+if (profile.bio) { const b = document.createElement("span"); b.textContent = text(profile.bio, 400) + " · "; $("foot").append(b); }
+$("foot").append(document.createTextNode("A Blob Gallery"));
+
+const items = (Array.isArray(data.items) ? data.items : []).slice(0, 24).map((it, i) => ({
+  title: text(it.title, 60) || "Untitled",
+  tagline: text(it.tagline, 120),
+  description: text(it.description, 700),
+  kind: KINDS[it.kind] ? it.kind : "other",
+  tags: (Array.isArray(it.tags) ? it.tags : []).slice(0, 5).map((t) => text(t, 20)).filter(Boolean),
+  glyph: GLYPHS.includes(it.glyph) ? it.glyph : GLYPHS[i % 6],
+  color: safeColor(it.color),
+  link: safeLink(it.demo_url),
+  draft: !!it.draft,
+}));
+if (!items.length) $("hint").textContent = "The shelves are empty tonight.";
+
+// Fonts first, so the bottle labels are drawn in the right face.
+await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
+await Promise.all(["700 40px 'Cormorant Garamond'", "500 30px Inter"].map((f) => document.fonts.load(f).catch(() => {})));
+
+const canvas = $("scene");
+const bar = createBar(canvas, { items, accent, reduced, topInset: () => document.querySelector(".sign").getBoundingClientRect().bottom });
+$("loading").classList.add("done");
+
+// ---- keyboard layer: one real button per bottle, placed over it ---------------------
+const nav = $("bottles");
+const buttons = items.map((it, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("aria-label", `${it.title}${it.tagline ? ": " + it.tagline : ""}${it.draft ? " (draft)" : ""}`);
+  b.addEventListener("focus", () => { setHover(i); });
+  b.addEventListener("blur", () => { if (hover === i) setHover(-1); });
+  b.addEventListener("click", () => choose(i));
+  nav.append(b);
+  return b;
+});
+const placeButtons = () => buttons.forEach((b, i) => { const p = bar.screenOf(i, false); if (p) { b.style.left = p.x + "px"; b.style.top = p.y + "px"; } });
+
+// ---- hover plate, kept inside the window -------------------------------------------------
+const plate = $("plate");
+let hover = -1, current = -1, busy = false, typing = 0;
+function setHover(i) {
+  hover = i; bar.setHover(current >= 0 ? -1 : i);
+  canvas.classList.toggle("pointing", i >= 0 && current < 0);
+  if (i < 0 || current >= 0) { plate.hidden = true; return; }
+  const it = items[i];
+  $("plate-title").textContent = it.title;
+  const tg = $("plate-tagline"); tg.textContent = it.tagline;
+  if (it.draft) { const d = document.createElement("span"); d.className = "draft"; d.textContent = " · draft"; tg.append(d); }
+  plate.style.setProperty("--c", it.color);
+  plate.hidden = false;
+  positionPlate();
+}
+function positionPlate() {
+  if (hover < 0 || plate.hidden) return;
+  const p = bar.screenOf(hover, true); if (!p) return;
+  const w = plate.offsetWidth, h = plate.offsetHeight, m = 12;
+  const x = Math.min(innerWidth - m - w / 2, Math.max(m + w / 2, p.x));
+  const below = p.y - h - 14 < m; // no room above: show it under the bottle's top
+  plate.style.left = x + "px";
+  plate.style.top = (below ? p.y + h + 40 : p.y) + "px";
+}
+
+canvas.addEventListener("pointermove", (e) => { if (current < 0 && !busy) { const i = bar.pick(e.offsetX, e.offsetY); if (i !== hover) setHover(i); } });
+canvas.addEventListener("pointerleave", () => setHover(-1));
+canvas.addEventListener("click", (e) => {
+  if (busy) return;
+  const i = bar.pick(e.offsetX, e.offsetY);
+  if (i >= 0) choose(i); else if (current >= 0) putBack();
+});
+
+// ---- serving ----------------------------------------------------------------------------
+const bubble = $("bubble");
+async function choose(i) {
+  if (busy) return;
+  if (current === i) return putBack();
+  if (current >= 0) await putBack();
+  busy = true; current = i;
+  setHover(-1);
+  $("hint").style.opacity = "0";
+  document.body.querySelector(".bar").classList.add("serving");
+  await bar.serve(i);
+  showBubble(items[i]);
+  busy = false;
+}
+function showBubble(it) {
+  $("b-kind").textContent = KINDS[it.kind];
+  $("b-title").textContent = it.title;
+  $("b-tagline").textContent = it.tagline;
+  $("b-tags").replaceChildren(...it.tags.map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
+  const demo = $("b-demo");
+  demo.hidden = !it.link;
+  demo.onclick = () => { if (it.link.startsWith("blob-cloud:")) window.blob?.open?.(it.link); else window.open(it.link, "_blank", "noopener,noreferrer"); };
+  bubble.hidden = false;
+  $("b-close").focus({ preventScroll: true });
+  const desc = $("b-desc"), words = it.description, run = ++typing;
+  desc.textContent = reduced ? words : "";
+  if (!reduced) {
+    let k = 0;
+    const step = Math.max(2, Math.ceil(words.length / 90)); // finishes in about 1.5 s
+    const tick = () => { if (run !== typing) return; k = Math.min(words.length, k + step); desc.textContent = words.slice(0, k); if (k < words.length) setTimeout(tick, 16); };
+    tick();
+  }
+}
+async function putBack() {
+  if (current < 0 || busy) return;
+  busy = true; typing++;
+  bubble.hidden = true;
+  document.body.querySelector(".bar").classList.remove("serving");
+  const back = current;
+  await bar.putBack();
+  current = -1; busy = false;
+  $("hint").style.opacity = "1";
+  buttons[back]?.focus({ preventScroll: true });
+}
+$("b-close").addEventListener("click", putBack);
+$("b-back").addEventListener("click", putBack);
+addEventListener("keydown", (e) => { if (e.key === "Escape") putBack(); });
+
+const onResize = () => { bar.resize(); placeButtons(); positionPlate(); };
+addEventListener("resize", onResize);
+requestAnimationFrame(() => { placeButtons(); });
+setInterval(placeButtons, 1000);

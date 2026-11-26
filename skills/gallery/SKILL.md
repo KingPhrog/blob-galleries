@@ -5,7 +5,7 @@ description: Turn any project the user is working on into an item for their Blob
 
 # Gallery
 
-Galleries is a pane in Blob's sidebar (the `galleries` mod, in the user's my-mods plugin), where each person's items, audience, and publishing live. The gallery itself is a **site of its own**: any HTML, CSS, and JavaScript, saved as an app in their Space and opened in a full tab. `templates/bar/` is the first look (a bar where the bartender brings each project to the counter and describes it); a person can ask for any other look, and you build it. Each person publishes their gallery as a page shared view-only with exactly the people they chose, with their site shared the same way. Their connections' Blobs copy the items in, checked field by field, and check every file of the site before the pane opens it.
+Galleries is a pane in Blob's sidebar (the `galleries` mod, in the user's my-mods plugin), where each person's items, audience, and publishing live. The gallery itself is a **site of its own**: any HTML, CSS, and JavaScript, saved as an app in their Space and opened in a full tab. `templates/bar3d/` is the default look (a 3D bar in three.js where the bartender brings each project to the counter and describes it; `templates/bar/` is a lighter 2D version); a person can ask for any other look, and you build it. Each person publishes their gallery as a page shared view-only with exactly the people they chose, with their site shared the same way. Their connections' Blobs copy the items in, checked field by field, and check every file of the site before the pane opens it.
 
 Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with `node <this skill's folder>/scripts/<name>.mjs`.
 

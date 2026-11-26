@@ -31,7 +31,7 @@ const field = preview ? "preview_item" : "site_item";
 fs.mkdirSync(dir, { recursive: true });
 const hasSite = fs.existsSync(path.join(dir, "index.html"));
 if (flag("fresh") || (!hasSite && !prof[field] && !(preview && prof.site_item))) {
-  const tpl = path.join(here, "..", "templates", opt("template") || "bar");
+  const tpl = path.join(here, "..", "templates", opt("template") || "bar3d");
   if (!fs.existsSync(tpl)) { console.error("No template " + tpl); process.exit(2); }
   fs.cpSync(tpl, dir, { recursive: true });
 } else if (!hasSite) {
