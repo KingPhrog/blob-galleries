@@ -7,7 +7,7 @@ description: Design and build the look of someone's Blob gallery, the full-windo
 
 A gallery is a small world built around one idea: **each project is an object in a place, and choosing it brings it to you**. The bar's bottles, a greenhouse's plants, a station's planets, a shop's records. Design that world as a craftsperson would, then build it inside the gallery skill's safety rules, which are not optional.
 
-Read the gallery skill first (`../gallery/SKILL.md`, "Gallery sites: any look, safely"): where the site lives, `build-site.mjs`, what a site may and may not do, and the data it reads (`window.GALLERY`). Start from `../gallery/templates/bar/`, the reference build: copy its patterns (data loading, `safeLink`, `safeColor`, `textContent` everywhere, keyboard focus, `prefers-reduced-motion`, the Escape key) even when nothing of its look survives.
+Read the gallery skill first (`../gallery/SKILL.md`, "Gallery sites: any look, safely"): where the site lives, `build-site.mjs`, what a site may and may not do, and the data it reads (`window.GALLERY`). Start from `../gallery/starter/`, which has no look, only the safe plumbing (data loading, `safeLink`, `safeColor`, `openLink`, `textContent` everywhere): keep that, and design everything else fresh for this person. There are no ready-made looks to copy, on purpose: every gallery should be its owner's own.
 
 ## 1. Find the concept (before any code)
 
@@ -41,7 +41,7 @@ Don't use any other design skill or design system for a gallery (FINE's included
 
 ## 4. Build
 
-1. `node ../gallery/scripts/build-site.mjs --dir <work dir> --preview` (add `--template bar --fresh` to start over from the bar), in a folder in the user's working folder that isn't hidden, such as `<working folder>/gallery-work-<session>/site`.
+1. `node ../gallery/scripts/build-site.mjs --dir <work dir> --preview` (add `--fresh` to start over from the plain starter), in a folder in the user's working folder that isn't hidden, such as `<working folder>/gallery-work-<session>/site`.
 2. Write `index.html` (a `<title>`, `<meta charset="utf-8">`, the viewport tag, `gallery-data.js` loaded before your script), `style.css`, and `app.js`, each its own write, each under about 300 lines; split a big scene into modules. Libraries only from cdnjs, jsDelivr, unpkg, or esm.sh at a pinned version (three.js for 3D: `https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js`); fonts from Google Fonts.
 3. Set your own `body` background and every color, so the site looks the same in Blob's light and dark themes. Fill the window: `100vh`, no page scroll unless the place scrolls sideways.
 4. Never: `innerHTML` or `insertAdjacentHTML` with item words, `eval`, `new Function`, `blob.call`, `blob.complete`, `fetch` or links to other sites, `iframe`, `form`, or anything the gallery skill's checks refuse. `window.blob?.open?.(link)` for Blob links is the one call to Blob a gallery makes.
@@ -52,5 +52,5 @@ Don't use any other design skill or design system for a gallery (FINE's included
 - `blob space check <work dir>` for errors; then serve the folder on this computer and open it in your browser at 1440×900 and at 390×844. Screenshot at rest, mid-reveal, and settled; hover an object; Tab to one and press Enter; press Escape. Open the demo button on an item that has one.
 - Judge it as its visitors will: does it read as the place at a glance, does each object say which project it is before you click, does the reveal feel worth clicking for, is every description readable? Fix, and look again.
 - Tell the owner it's ready under **Galleries › My gallery › Walk in (preview)**, with one screenshot of the reveal, and that the shared version changes when they publish (the gallery skill).
-- Keep a copy of a look worth reusing as a new template: `../gallery/templates/<name>/`, without its `gallery-data.js`.
+- Never add a look to this plugin as a template; it lives only in its owner's Space.
 

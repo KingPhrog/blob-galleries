@@ -32,7 +32,7 @@ const TABLES = [
     T("color", "text", "Its color, as #rrggbb."),
     T("demo_url", "text", "Where its demo opens: a Blob link (blob-cloud:artifact/…) or https on YouTube, Vimeo, Loom, GitHub, or blob.new."),
     T("position", "integer", "Its place in the gallery, lowest first."),
-    T("status", "option", "draft until approved on the Galleries page; hidden keeps it out.", { options: ["draft", "published", "hidden"], colors: { draft: "yellow", published: "green", hidden: "gray" } }),
+    T("status", "option", "draft until approved on the Galleries page; hidden keeps it out; deleted removes it for good at the next build or publish.", { options: ["draft", "published", "hidden", "deleted"], colors: { draft: "yellow", published: "green", hidden: "gray", deleted: "red" } }),
     T("approved_sig", "text", "The fingerprint of the words the owner approved; a change to them unpublishes the item until approved again."),
     T("scan", "longtext", "What the leak scan found when the item was made."),
     T("withheld", "longtext", "Private: what was left out of the item and why. Never published."),
@@ -82,6 +82,8 @@ if (missing.length) {
   }
 }
 
+// Galleries made before an option existed get it now.
+try { blob("changeTable", { table: "gallery_items", changeFields: [{ field: "status", addOptions: ["deleted"], colors: { deleted: "red" } }] }); } catch {}
 const profile = readAll("gallery_profile")[0];
 if (!profile) {
   write([{ op: "create", table: "gallery_profile", values: { name: arg("name") || "My gallery", headline: arg("headline") || "", theme: "garden", accent: "#e8738a" } }]);

@@ -3,7 +3,7 @@
 //
 //   node build-site.mjs --dir DIR            build the shared site from approved items only
 //   node build-site.mjs --dir DIR --preview  build my private preview, drafts included (never shared)
-//   options: --template bar   start from a template when there's no site yet (or --fresh to restart from it)
+//   options: --fresh          start over from the plain starter (skills/gallery/starter): safe plumbing, no look
 //            --check          scan DIR only, change nothing
 //
 // DIR is a scratch folder. When the site exists in my Space, it is opened into DIR first
@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const flag = (k) => args.includes("--" + k);
 const opt = (k) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : undefined; };
 const dir = opt("dir") && path.resolve(opt("dir"));
-if (!dir) { console.error("usage: build-site.mjs --dir DIR [--preview] [--template bar] [--fresh] [--check]"); process.exit(2); }
+if (!dir) { console.error("usage: build-site.mjs --dir DIR [--preview] [--fresh] [--check]"); process.exit(2); }
 const preview = flag("preview");
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,8 +31,7 @@ const field = preview ? "preview_item" : "site_item";
 fs.mkdirSync(dir, { recursive: true });
 const hasSite = fs.existsSync(path.join(dir, "index.html"));
 if (flag("fresh") || (!hasSite && !prof[field] && !(preview && prof.site_item))) {
-  const tpl = path.join(here, "..", "templates", opt("template") || "bar3d");
-  if (!fs.existsSync(tpl)) { console.error("No template " + tpl); process.exit(2); }
+  const tpl = path.join(here, "..", "starter");
   fs.cpSync(tpl, dir, { recursive: true });
 } else if (!hasSite) {
   // The preview starts from the shared site when it has none of its own.
@@ -40,8 +39,12 @@ if (flag("fresh") || (!hasSite && !prof[field] && !(preview && prof.site_item)))
 }
 
 // 2. Write the gallery's data: public fields only, approved items only unless previewing.
+// Items the owner deleted in Galleries are deleted for good here.
+const allItems = readAll("gallery_items");
+const gone = allItems.filter((r) => r.status === "deleted");
+if (gone.length && !flag("check")) write(gone.map((r) => ({ op: "delete", table: "gallery_items", id: r.id })));
 const live = (r) => r.status === "published" && r.approved_sig && r.approved_sig === sigOf(r);
-const rows = readAll("gallery_items").filter((r) => r.status !== "hidden" && (preview || live(r)));
+const rows = allItems.filter((r) => r.status !== "hidden" && r.status !== "deleted" && (preview || live(r)));
 rows.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 const items = rows.slice(0, 24).map((r, i) => ({ ...cleanItem(r, i), ...(preview && !live(r) ? { draft: true } : {}) }));
 const profile = cleanProfile(prof);

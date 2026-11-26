@@ -42,7 +42,7 @@
 {@ const stateColor = (s) => s === "Live" ? "green" : s === "Draft" ? "amber" : s === "Hidden" ? "gray" : "red" }
 {@ const tagsOf = (t) => String(t || "").split(",").map((x) => str(x, 20)).filter(Boolean).slice(0, 5) }
 
-{@ const myItems = mine.slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) }
+{@ const myItems = mine.filter((it) => it.status !== "deleted").slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) }
 {@ const okPeers = peers.filter((p) => p.status === "ok").sort((a, b) => String(a.name).localeCompare(String(b.name))) }
 {@ const pendingPeers = peers.filter((p) => p.status === "pending") }
 {@ const viewing = who === "me" || who === "home" ? null : okPeers.find((p) => p.owner === who) || null }
@@ -50,6 +50,7 @@
 {@ const isMe = !home && who === "me" }
 {@ const [asking, setAsking] = state("gal_asking", false) }
 {@ const [askEmail, setAskEmail] = state("gal_ask_email", "") }
+{@ const [confirmDel, setConfirmDel] = state("gal_confirm_del", "") }
 {@ const gal = isMe
   ? {name: str(me ? me.name : "", 60) || "My gallery", headline: str(me ? me.headline : "", 120), bio: str(me ? me.bio : "", 400), theme: safeTheme(me ? me.theme : ""), accent: safeColor(me ? me.accent : "", "#e8738a"), owner: ""}
   : {name: str(viewing.name, 60) || viewing.owner, headline: str(viewing.headline, 120), bio: str(viewing.bio, 400), theme: safeTheme(viewing.theme), accent: safeColor(viewing.accent, "#e8738a"), owner: str(viewing.owner, 120)} }
@@ -199,7 +200,7 @@
           <Row gap={2} wrap>
             {safeSite(me.preview_item) && <Button onClick={() => ui.open(safeSite(me.preview_item))}>Walk in (preview)</Button>}
             {safeSite(me.site_item) && <Button variant="outline" onClick={() => ui.open(safeSite(me.site_item))}>What others see</Button>}
-            {!me.preview_item && <Button onClick={() => ui.send("Build my gallery site with the gallery skill: start from the bar template and build my preview.")}>Build my gallery</Button>}
+            {!me.preview_item && <Button onClick={() => ui.ask("Design my gallery with the gallery-design skill so it looks like ")}>Build my gallery</Button>}
             <Button variant="soft" onClick={() => ui.ask("Redesign my gallery site with the gallery-design skill so it looks like ")}>Change the look</Button>
             {me.preview_item && <Button variant="ghost" onClick={() => ui.send("Rebuild my gallery preview with the gallery skill so it shows my latest items.")}>Refresh preview</Button>}
           </Row>
@@ -270,6 +271,9 @@
                   </Row>
                   {!liveOf(it) && it.status !== "hidden" && <Button variant="soft" onClick={() => approve(it)}>Approve</Button>}
                   {it.status !== "hidden" ? <Button variant="ghost" onClick={() => writeItem(it, {status: "hidden"})}>Hide</Button> : <Button variant="ghost" onClick={() => writeItem(it, {status: "draft"})}>Unhide</Button>}
+                  {confirmDel === it.id
+                    ? <Button variant="soft" onClick={() => { writeItem(it, {status: "deleted"}); setConfirmDel(""); ui.toast("Deleted " + str(it.title, 40)); }}>Confirm delete</Button>
+                    : <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => setConfirmDel(it.id)}><Icon name="trash-2" size={14} color="secondary" /></Press>}
                 </Row>
                 {editing === it.id && (
                   <Card variant="soft" gap={3}>

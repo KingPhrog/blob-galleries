@@ -1,6 +1,6 @@
 # Galleries for Blob
 
-By Teo Fine. A Galleries row in Blob's sidebar: see the project galleries people you're connected with on Blob share with you, and build your own as a full-window site of any look (it starts as a bar where the bartender brings each project over).
+By Teo Fine. A Galleries row in Blob's sidebar: see the project galleries people you're connected with on Blob share with you, and build your own as a full-window site of any look, designed just for you.
 
 Install: in Blob, ask "install the Blob plugin from github.com/KingPhrog/blob-galleries". Then open Galleries in the sidebar and press Set up my gallery.
 
