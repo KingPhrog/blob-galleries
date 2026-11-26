@@ -155,6 +155,9 @@ document.addEventListener("click", (e) => {
 
 // ---- serving ----------------------------------------------------------------------------
 const bubble = $("bubble");
+let usingKeys = false;
+addEventListener("keydown", () => (usingKeys = true), true);
+addEventListener("pointerdown", () => (usingKeys = false), true);
 async function choose(i) {
   if (busy) return;
   if (current >= 0) return putBack();
@@ -176,7 +179,7 @@ function showBubble(it) {
   demo.hidden = !it.link;
   demo.onclick = () => { if (it.link.startsWith("blob-cloud:")) window.blob?.open?.(it.link); else window.open(it.link, "_blank", "noopener,noreferrer"); };
   bubble.hidden = false;
-  $("b-close").focus({ preventScroll: true });
+  if (usingKeys) $("b-close").focus({ preventScroll: true });
   const desc = $("b-desc"), words = it.description, run = ++typing;
   desc.textContent = reduced ? words : "";
   if (!reduced) {
@@ -195,7 +198,7 @@ async function putBack() {
   await bar.putBack();
   current = -1; busy = false; placeButtons();
   $("hint").style.opacity = "1";
-  buttons[back]?.focus({ preventScroll: true });
+  if (usingKeys) buttons[back]?.focus({ preventScroll: true }); else document.activeElement?.blur?.();
 }
 $("b-close").addEventListener("click", putBack);
 $("b-back").addEventListener("click", putBack);

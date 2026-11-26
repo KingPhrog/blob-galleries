@@ -29,7 +29,7 @@ body { font-family: Inter, system-ui, sans-serif; color: var(--ink); overflow: h
   position: absolute; pointer-events: none; opacity: 0; border: 0; padding: 0; background: none;
   width: 1px; height: 1px; transform: translate(-50%, -50%);
 }
-.bottles button:focus-visible { opacity: 1; width: 56px; height: 56px; border-radius: 50%; outline: 2px solid var(--accent); outline-offset: 4px; }
+.bottles button:focus, .bottles button:focus-visible { outline: none; }
 
 /* ---- hover plate ------------------------------------------------------- */
 .plate {
@@ -67,12 +67,12 @@ body { font-family: Inter, system-ui, sans-serif; color: var(--ink); overflow: h
 .bubble .tags:empty { display: none; }
 .bubble .tags span { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: #f1e3cc; color: #6b4524; }
 .bubble .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.bubble button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 99px; padding: 9px 16px; cursor: pointer; border: 0; }
+.bubble button { font: inherit; font-size: 13px; font-weight: 600; line-height: 1; border-radius: 99px; height: 36px; padding: 0 18px; cursor: pointer; border: 0; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .bubble .demo { background: #2a1a12; color: #fff7e8; }
 .bubble .demo:hover { background: #4a2c18; }
 .bubble .back { background: transparent; color: #6b4524; box-shadow: inset 0 0 0 1.5px #d9c3a2; }
-.bubble .close { position: absolute; top: 10px; right: 12px; background: none; font-size: 24px; line-height: 1; padding: 4px 9px; color: #9a7a5a; }
-.bubble button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bubble .close { position: absolute; top: 10px; right: 12px; background: none; font-size: 24px; width: 34px; height: 34px; padding: 0; color: #9a7a5a; }
+.bubble button:focus, .bubble button:focus-visible { outline: none; }
 
 .foot { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 11.5px; color: #8f7357; letter-spacing: .04em; pointer-events: none; }
 
@@ -95,3 +95,7 @@ body { font-family: Inter, system-ui, sans-serif; color: var(--ink); overflow: h
 /* only the description shrinks and scrolls; everything else in the bubble keeps its size */
 .bubble > :not(.desc-wrap) { flex-shrink: 0; }
 .bubble .actions { padding-bottom: 2px; }
+
+/* no focus rings anywhere; the bottle's own lift and glow show what's chosen */
+.bar *:focus, .bar *:focus-visible { outline: none; }
+#scene { -webkit-tap-highlight-color: transparent; }
