@@ -43,7 +43,7 @@
 {@ const tagsOf = (t) => String(t || "").split(",").map((x) => str(x, 20)).filter(Boolean).slice(0, 5) }
 
 {@ const myItems = mine.filter((it) => it.status !== "deleted").slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) }
-{@ const okPeers = peers.filter((p) => p.status === "ok").sort((a, b) => String(a.name).localeCompare(String(b.name))) }
+{@ const okPeers = peers.filter((p) => p.status === "ok").sort((a, b) => ((b.content_sig && b.content_sig !== b.seen_sig && b.changed_at ? 1 : 0) - (a.content_sig && a.content_sig !== a.seen_sig && a.changed_at ? 1 : 0)) || String(b.changed_at || "").localeCompare(String(a.changed_at || "")) || String(a.name).localeCompare(String(b.name))) }
 {@ const pendingPeers = peers.filter((p) => p.status === "pending") }
 {@ const viewing = who === "me" || who === "home" ? null : okPeers.find((p) => p.owner === who) || null }
 {@ const home = who === "home" || (who !== "me" && !viewing) }
@@ -85,7 +85,10 @@
   setAskEmail(""); setAsking(false);
   ui.ask("Let " + e + " know through their Blob that they should make a Blob gallery: send a short note that Galleries lets people on Blob show their connections select projects and demos, with the plugin to install, github.com/KingPhrog/blob-galleries.");
 } }
-{@ const openPeer = (p) => { if (p.site_check === "verified" && safeSite(p.site_item)) ui.open(safeSite(p.site_item)); else { setWho(p.owner); setPick(""); } } }
+{@ const isNew = (p) => !!p.content_sig && !!p.changed_at && p.content_sig !== p.seen_sig }
+{@ const markSeen = (p) => { if (isNew(p)) ui.write("gallery_peers", {seen_sig: p.content_sig}, p.id); } }
+{@ const openPeer = (p) => { markSeen(p); if (p.site_check === "verified" && safeSite(p.site_item)) ui.open(safeSite(p.site_item)); else { setWho(p.owner); setPick(""); } } }
+{@ const newCount = okPeers.filter(isNew).length }
 {@ const peerItemCount = (owner) => peerItems.filter((x) => x.owner === owner).length }
 
 <Col gap={5} padding={{x: 2, y: 2}}>
@@ -94,10 +97,11 @@
       {!home && <Press padding={1} radius="md" hoverBackground="surface-secondary" onPress={() => { setWho("home"); setPick(""); }}><Icon name="arrow-left" size={18} color="secondary" /></Press>}
       <Col gap={1} flex={1} minWidth={0}>
         <Title size="xl">{home ? "Galleries" : isMe ? "My gallery" : gal.name}</Title>
-        <Text size="sm" color="secondary" maxLines={1}>{home ? "Galleries the people you're connected with on Blob shared with you." : isMe ? "What you show, how it looks, and who sees it." : "Shared with you by " + gal.owner}</Text>
+        <Text size="sm" color="secondary" maxLines={1}>{home ? (newCount ? newCount + (newCount === 1 ? " gallery updated since you last looked." : " galleries updated since you last looked.") : "Galleries the people you're connected with on Blob shared with you.") : isMe ? "What you show, how it looks, and who sees it." : "Shared with you by " + gal.owner}</Text>
       </Col>
     </Row>
     <Row gap={2}>
+      {home && me && me.hub_item && <Button variant="ghost" onClick={() => ui.open("https://" + String(me.hub_url || "").replace(/^https:\/\//, "").replace(/[^a-z0-9.\/-]/g, ""))}>Website</Button>}
       {home && <Button variant="ghost" onClick={() => ui.send("Check for galleries shared with me and add any new Blob contacts to my gallery list (run the gallery skill's sync.mjs), and tell me what came in.")}>Refresh</Button>}
       {home && me && <Button onClick={() => { setWho("me"); setPick(""); setMode("view"); }}>My gallery</Button>}
       {isMe && <Button variant="soft" onClick={() => ui.ask("Turn my project at ~/Code/ into a gallery item with the gallery skill")}>Add a project</Button>}
@@ -123,7 +127,7 @@
               <Text size="xs" color="secondary" maxLines={2}>{str(p.headline, 120) || " "}</Text>
               <Row gap={2} align="center" justify="between">
                 <Text size="xs" color="tertiary">{(p.items || peerItemCount(p.owner)) + " projects"}</Text>
-                {p.site_check === "verified" ? <Badge color="green">Checked</Badge> : p.site_check === "blocked" ? <Badge color="red">Blocked</Badge> : <Badge color="gray">List only</Badge>}
+                {isNew(p) ? <Badge color="amber">Updated</Badge> : p.site_check === "verified" ? <Badge color="green">Checked</Badge> : p.site_check === "blocked" ? <Badge color="red">Blocked</Badge> : <Badge color="gray">List only</Badge>}
               </Row>
             </Col>
           </Col>

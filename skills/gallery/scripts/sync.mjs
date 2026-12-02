@@ -9,7 +9,10 @@
 //   - nothing in it is run: the Galleries page draws it with Blob's own parts as plain text.
 //
 //   node sync.mjs [--quiet]
-import { FORMAT, PAGE_TITLE_MARK, LIMITS, blob, readAll, write, cleanProfile, cleanItem, scanSite, SITE_LIMITS } from "./lib.mjs";
+import { FORMAT, PAGE_TITLE_MARK, LIMITS, blob, readAll, write, cleanProfile, cleanItem, scanSite, SITE_LIMITS, sigOf } from "./lib.mjs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import pathMod from "node:path";
 
 // A connection's gallery site: Blob names it, and every file is read and checked here before
 // the Galleries pane offers to open it. A site that can't be read stays "unverified", one that
@@ -114,7 +117,11 @@ for (const page of shared) {
   const profile = cleanProfile(manifest.profile);
   const items = manifest.items.slice(0, LIMITS.items).map((it, i) => cleanItem(it, i));
   const { problem: siteProblem = "", ...site } = checkSite(manifest.site);
-  upsert({ ...profile, status: "ok", problem: siteProblem, items: items.length, ...site });
+  // What they published, fingerprinted, so both Galleries views can say "Updated".
+  const content_sig = sigOf({ title: JSON.stringify(profile), tagline: JSON.stringify(items), description: String(site.site_version ?? ""), kind: site.site_check || "" });
+  const changed = !prev || prev.content_sig !== content_sig;
+  upsert({ ...profile, status: "ok", problem: siteProblem, items: items.length, ...site, content_sig, ...(changed ? { changed_at: now } : {}), ...(!prev ? { seen_sig: "" } : {}) });
+  if (changed && prev) report.updated = [...(report.updated || []), owner];
   dropItems();
   items.forEach((it, i) => changes.push({ op: "create", table: "gallery_peer_items", values: { owner, ...it, tags: it.tags.join(", "), position: i } }));
   report.ok.push(`${owner} (${items.length})`);
@@ -129,5 +136,13 @@ for (const p of peers) {
 }
 
 if (audienceChanges.length || changes.length) write([...audienceChanges, ...changes]);
+
+// Refresh the Galleries website with what just came in (skipped with --no-hub).
+if (!process.argv.includes("--no-hub")) {
+  try {
+    const out = execFileSync("node", [pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "build-hub.mjs")], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    report.hub = JSON.parse(out).url;
+  } catch (e) { report.hub_error = String(e.stderr || e.message).slice(0, 300); }
+}
 console.log(JSON.stringify(report, null, 2));
 

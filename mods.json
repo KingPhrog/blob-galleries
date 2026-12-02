@@ -38,7 +38,8 @@
       "writes": [
         "gallery_profile",
         "gallery_items",
-        "gallery_audience"
+        "gallery_audience",
+        "gallery_peers"
       ]
     }
   ],
@@ -50,4 +51,3 @@
     }
   ]
 }
-

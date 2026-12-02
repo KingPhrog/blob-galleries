@@ -21,6 +21,8 @@ const TABLES = [
     T("site_url", "text", "Its address."),
     T("preview_item", "text", "My private preview site, drafts included. Never shared."),
     T("preview_url", "text", "Its address."),
+    T("hub_item", "text", "My Galleries website in my Space."),
+    T("hub_url", "text", "Its address."),
   ] },
   { name: "gallery_items", title: "Gallery items", description: "Projects and demos for my gallery. Only an item whose status is published and whose approval matches its current words is shown to anyone.", fields: [
     T("title", "text", "The item's name, as shown."),
@@ -61,6 +63,9 @@ const TABLES = [
     T("site_url", "text", "Its address."),
     T("site_check", "text", "verified, unverified, or blocked, from checking its files."),
     T("site_version", "integer", "The version of their site that was checked."),
+    T("content_sig", "text", "Fingerprint of what they last published."),
+    T("changed_at", "datetime", "When their gallery last changed."),
+    T("seen_sig", "text", "The fingerprint I last opened."),
   ] },
   { name: "gallery_peer_items", title: "Items shared with me", description: "Items of other people's galleries, checked and cleaned by the gallery sync. Written by the sync alone.", fields: [
     T("owner", "text", "Whose item, as gallery_peers.owner."),

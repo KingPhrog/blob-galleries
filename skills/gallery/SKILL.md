@@ -15,6 +15,7 @@ Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with
 | `add-item.mjs draft.json [--project DIR] [--demo-dir DIR] [--check]` | Cleans and leak-scans a drafted item; adds it as a draft only if clean. |
 | `build-site.mjs --dir DIR [--preview]` | Builds their gallery site in DIR (from the Space, else a template), writes its data, checks every file, and saves it. `--preview` is their private copy with drafts. |
 | `publish.mjs [--dry-run] [--site-dir DIR]` | Writes approved items to their gallery page, rebuilds the shared site from approved items (with `--site-dir`), and shares both with their audience. |
+| `build-hub.mjs [--dir DIR]` | Builds the person's Galleries website (their own private Space app, `hub/`): a collapsible sidebar of everyone whose checked gallery is shared with them, each person's projects in one consistent layout, their designed gallery a click away, and what's been updated. `sync.mjs` runs it after each sync. |
 | `sync.mjs` | Adds their Blob contacts to the audience list and copies in galleries shared with them. |
 
 ## The safety model, which every step keeps
@@ -71,6 +72,12 @@ When `gallery_profile` doesn't exist: `node scripts/setup.mjs --name "<their nam
 
 1. `node scripts/publish.mjs --dry-run`. Show them, briefly: the items going out, any waiting for approval or held back by the scan, who the page will be shared with or unshared from, and which Space items (demos) will be shared view-only with those people.
 2. On their yes, `node scripts/publish.mjs --site-dir <scratch folder>` (the folder holding their gallery site; leave the flag out when they have none). It writes the page `"<Name> · Blob Gallery"` in their Private, shares it at Can view by email with each person switched on under Who sees it (the share emails them), stops sharing with anyone switched off, shares each demo item at view without lowering anyone's access, and notes the result on the profile. Report who it went to in one sentence, and any errors (a person with no Blob account can't be shared with).
+
+## Two ways to look: in Blob and on the web
+
+- **In Blob**: Galleries in the sidebar. Cards show **Updated** when what someone published changed since you last opened theirs (sync stores a fingerprint of their profile, items, and site version in `gallery_peers.content_sig`; opening it writes `seen_sig`).
+- **On the web**: the Galleries website, a private app in the person's Space at its own address (`gallery_profile.hub_url`), which they open in any browser signed in to Blob, or with Website in Galleries. It lists the same checked data, and keeps what's been seen in the browser too. Someone's designed gallery can't be embedded in it (Blob serves each site on its own address and won't let one frame another), so Walk into their gallery opens it in its own tab, or in Blob's view when the website is open in Blob.
+- Neither view runs another person's code inside your own pages: the website and the pane show their words as text, and their site runs only at its own address.
 
 ## Inviting someone
 
