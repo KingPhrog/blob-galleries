@@ -1,7 +1,7 @@
 {
   "name": "galleries",
-  "version": "0.4.0",
-  "description": "Galleries by Teo Fine: see the project galleries people you're connected with on Blob share with you, and build your own as a full-window site of any look, with skills that turn projects into safe gallery items and design the gallery itself.",
+  "version": "0.5.0",
+  "description": "Galleries by Teo Fine: see the project galleries people you're connected with on Blob share with you, and build your own in any look. A guided setup picks your projects and builds your gallery; a skill keeps anything private out.",
   "author": {
     "name": "Teo Fine"
   }

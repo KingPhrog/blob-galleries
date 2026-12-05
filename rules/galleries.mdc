@@ -1,0 +1,5 @@
+---
+description: Galleries first-run setup
+alwaysApply: true
+---
+When the Galleries plugin has just been installed for the user, or they ask to set up their gallery, and their gallery_profile table doesn't exist yet, start the gallery skill's guided setup in a new session (titled "Set up your gallery") and point them to it.

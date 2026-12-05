@@ -10,9 +10,6 @@
 //
 //   node sync.mjs [--quiet]
 import { FORMAT, PAGE_TITLE_MARK, LIMITS, blob, readAll, write, cleanProfile, cleanItem, scanSite, SITE_LIMITS, sigOf } from "./lib.mjs";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import pathMod from "node:path";
 
 // A connection's gallery site: Blob names it, and every file is read and checked here before
 // the Galleries pane offers to open it. A site that can't be read stays "unverified", one that
@@ -137,12 +134,5 @@ for (const p of peers) {
 
 if (audienceChanges.length || changes.length) write([...audienceChanges, ...changes]);
 
-// Refresh the Galleries website with what just came in (skipped with --no-hub).
-if (!process.argv.includes("--no-hub")) {
-  try {
-    const out = execFileSync("node", [pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "build-hub.mjs")], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    report.hub = JSON.parse(out).url;
-  } catch (e) { report.hub_error = String(e.stderr || e.message).slice(0, 300); }
-}
 console.log(JSON.stringify(report, null, 2));
 

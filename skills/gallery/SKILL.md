@@ -14,8 +14,8 @@ Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with
 | `setup.mjs --name "Their Name"` | Makes the five tables in a private Galleries page and their profile. Once. |
 | `add-item.mjs draft.json [--project DIR] [--demo-dir DIR] [--check]` | Cleans and leak-scans a drafted item; adds it as a draft only if clean. |
 | `build-site.mjs --dir DIR [--preview]` | Builds their gallery site in DIR (from the Space, else a template), writes its data, checks every file, and saves it. `--preview` is their private copy with drafts. |
+| `approve.mjs --all \| --ids r_1,r_2` | Approves items exactly as they read now, only on the owner's yes to those words. |
 | `publish.mjs [--dry-run] [--site-dir DIR]` | Writes approved items to their gallery page, rebuilds the shared site from approved items (with `--site-dir`), and shares both with their audience. |
-| `build-hub.mjs [--dir DIR]` | Builds the person's Galleries website (their own private Space app, `hub/`): a collapsible sidebar of everyone whose checked gallery is shared with them, each person's projects in one consistent layout, their designed gallery a click away, and what's been updated. `sync.mjs` runs it after each sync. |
 | `sync.mjs` | Adds their Blob contacts to the audience list and copies in galleries shared with them. |
 
 ## The safety model, which every step keeps
@@ -23,7 +23,7 @@ Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with
 1. **Nothing executable crosses between people.** An item is plain words, a few checked choices (kind, glyph, color), and one link. The page draws them as text and SVG made by the mod itself; never put HTML, Markdown, scripts, images by URL, or an App part in an item or in the mod.
 2. **Links only to Blob items or a short list of hosts.** `blob-cloud:artifact/…` or `blob-cloud:table/pages/record/…` (opened under Blob's own sharing), or https on youtube.com, youtu.be, vimeo.com, loom.com, github.com, blob.new. Anything else is dropped by the scripts and refused by the page.
 3. **Identity comes from Blob.** A shared gallery's owner is the Personal Blob says the page lives in, never the name it gives itself; the page shows that email under every peer's name. Galleries from people the user doesn't follow are held as pending with nothing copied in.
-4. **The owner approves exact words.** The skill adds items as `draft` only. The owner's Approve on the Galleries page stores a fingerprint of the item's words; publishing skips any item whose words changed since. Never set `status` to `published` or write `approved_sig` yourself.
+4. **The owner approves exact words.** The skill adds items as `draft`. Approval stores a fingerprint of the item's words, from the owner's Approve (or Approve all) in Galleries, or from `approve.mjs` once they've seen those exact words in chat and said yes; publishing skips any item whose words changed since. Never approve on your own judgment or with words they haven't seen.
 5. **Private stays private.** Only name, headline, bio, theme, accent, and each item's public fields are ever published. `withheld`, `scan`, and `private_terms` never leave the user's tables.
 6. **Every share is the user's ask.** Publish runs a dry run first, shows who it shares with and which demos it opens up, and goes ahead on their yes (a press of Publish on the page counts as asking to publish, not as a yes to a plan they haven't seen).
 
@@ -39,6 +39,16 @@ A gallery site is a static site, never an app with a server. Blob serves each on
 **To design a new look, use the gallery-design skill** (beside this one), which covers the concept, art direction, and interaction, and builds with the steps below.
 
 **To build or change one:** work in a scratch folder in the user's working folder, not hidden and not in your Space folder, such as `<working folder>/gallery-work-<session>/site`. Run `node scripts/build-site.mjs --dir <it> --preview`, which opens their preview from the Space into it (or the plain starter when there's none; `--fresh` starts over from it). Change the files for the look they asked for: rewrite `index.html`, `style.css`, and `app.js` freely (canvas, three.js from a CDN, sound files in the folder, anything static), keeping the rules above and the starter's plumbing, and reading `window.GALLERY` (`{profile: {name, headline, bio, accent}, items: [{title, tagline, description, kind, tags, glyph, color, demo_url, draft?}]}`). Every item must be reachable by keyboard and say its title, tagline, and description somewhere, and the scene must fit a full window (100vh) at desktop and phone widths. Run `build-site.mjs` again to check and save, look at it with `blob space check <dir>` and in your browser at 1440×900 (click an item through its whole interaction), then tell them it's ready under Galleries › Walk in (preview). The shared site changes only when they publish (`publish.mjs --site-dir <dir>`, which builds from approved items only); build the shared one from the same files.
+
+## Guided setup (first run)
+
+Start it **in a new session** whenever Galleries was just installed for someone, or they press Get started in Galleries or ask to set up their gallery: `startProcess {"session": {"title": "Set up your gallery", "message": "Run the gallery skill's guided setup for me."}}`, then tell them in one line to open that session (link it). In that session, keep each step to one message with a card the user answers in a tap:
+
+1. **Tables.** `node scripts/setup.mjs --name "<their name>"` (their name from memory or their profile), then `node scripts/sync.mjs` quietly.
+2. **Pick projects.** Find their projects (folders under their code and GitHub folders, their Space's apps and sites; skip scratch, coursework they wouldn't show, and empty folders), and show them as one checklist card, a line each, newest first, with a field for anything off-limits (clients, codenames, unreleased work). Nothing is picked for them.
+3. **Draft and approve together.** For each one they pick, draft its item (Turn a project into a gallery item, below) and add it with `add-item.mjs`. Then show every drafted item's title, tagline, and description in one card with Looks good and Change something. On Looks good, run `approve.mjs --all`; on a change, edit those words and show them again.
+4. **Choose a look.** Ask what their gallery should look like, as buttons: a library with the projects as books, a phone home screen with them as apps, a bar with them as bottles, a greenhouse with them as plants, an arcade with them as cabinets, and Something else. Build it with the gallery-design skill and save the preview.
+5. **Hand off.** Show one screenshot, then tell them: open Galleries › My gallery › Walk in to look; when they're happy, press **Publish** at the top of Galleries (it lights up when there's something new), which asks who should see it. Offer their Blob contacts as a checklist if they'd like to choose now.
 
 ## Turn a project into a gallery item
 
@@ -70,18 +80,16 @@ When `gallery_profile` doesn't exist: `node scripts/setup.mjs --name "<their nam
 
 ## Publish
 
-1. `node scripts/publish.mjs --dry-run`. Show them, briefly: the items going out, any waiting for approval or held back by the scan, who the page will be shared with or unshared from, and which Space items (demos) will be shared view-only with those people.
+1. `node scripts/publish.mjs --dry-run`. Show them, briefly, in one card with Publish and Not yet: the items going out, any waiting for approval or held back by the scan, who the page will be shared with or unshared from, and which Space items (demos) will be shared view-only with those people.
 2. On their yes, `node scripts/publish.mjs --site-dir <scratch folder>` (the folder holding their gallery site; leave the flag out when they have none). It writes the page `"<Name> · Blob Gallery"` in their Private, shares it at Can view by email with each person switched on under Who sees it (the share emails them), stops sharing with anyone switched off, shares each demo item at view without lowering anyone's access, and notes the result on the profile. Report who it went to in one sentence, and any errors (a person with no Blob account can't be shared with).
 
-## Two ways to look: in Blob and on the web
+## Updates
 
-- **In Blob**: Galleries in the sidebar. Cards show **Updated** when what someone published changed since you last opened theirs (sync stores a fingerprint of their profile, items, and site version in `gallery_peers.content_sig`; opening it writes `seen_sig`).
-- **On the web**: the Galleries website, a private app in the person's Space at its own address (`gallery_profile.hub_url`), which they open in any browser signed in to Blob, or with Website in Galleries. It lists the same checked data, and keeps what's been seen in the browser too. Someone's designed gallery can't be embedded in it (Blob serves each site on its own address and won't let one frame another), so Walk into their gallery opens it in its own tab, or in Blob's view when the website is open in Blob.
-- Neither view runs another person's code inside your own pages: the website and the pane show their words as text, and their site runs only at its own address.
+Cards in Galleries show **Updated** when what someone published changed since you last opened theirs (sync stores a fingerprint of their profile, items, and site version in `gallery_peers.content_sig`; opening it writes `seen_sig`). Galleries lives only inside Blob: there's no separate website.
 
 ## Inviting someone
 
-When the user asks to invite or request someone's gallery, the default is a short note through their Blob (messageBlob) that they should make a Blob gallery, with the plugin to install, `github.com/KingPhrog/blob-galleries`. Don't ask them to share theirs with the user unless the user says so.
+When the user asks to invite or request someone's gallery, the default is a short note through their Blob (messageBlob) that they should make a Blob gallery, with the plugin to install, `github.com/KingPhrog/blob-galleries`, and that once it's installed their Blob should start the gallery skill's guided setup in a new session. Don't ask them to share theirs with the user unless the user says so.
 
 ## Sync
 

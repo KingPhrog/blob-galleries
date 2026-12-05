@@ -38,6 +38,7 @@ Don't use any other design skill or design system for a gallery (FINE's included
 - **Drafts**: items with `draft: true` (the owner's preview only) look faded and say "draft" on their plate.
 - **Empty and many**: an empty gallery still looks like the place, with one line saying it's empty; up to 24 items fit without overlap (a second shelf, a wider orbit, scrolling sideways).
 - **Motion**: transforms and opacity, not layout; `requestAnimationFrame` or the Web Animations API; everything off or instant under `prefers-reduced-motion`. Sound only after a click, with a mute control, never on load.
+- **Light on the visitor's computer**: a gallery runs on your friends' machines. Draw a frame only when something moves (or at 15 to 20 frames a second for idle life), stop entirely while the tab is hidden, cap the pixel ratio at 1.5, keep WebGL shadows to one light at 1024 px or less, and never run timers or polling (`setInterval`) — react to `resize` and input instead. Check it idles quietly: an untouched gallery should barely use the CPU.
 
 ## 4. Build
 

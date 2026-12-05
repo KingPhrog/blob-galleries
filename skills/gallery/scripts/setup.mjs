@@ -21,8 +21,8 @@ const TABLES = [
     T("site_url", "text", "Its address."),
     T("preview_item", "text", "My private preview site, drafts included. Never shared."),
     T("preview_url", "text", "Its address."),
-    T("hub_item", "text", "My Galleries website in my Space."),
-    T("hub_url", "text", "Its address."),
+    T("published_sig", "text", "Fingerprint of what the last publish sent; the Publish button lights up when it differs."),
+    T("preview_saved_at", "datetime", "When my preview's look last changed."),
   ] },
   { name: "gallery_items", title: "Gallery items", description: "Projects and demos for my gallery. Only an item whose status is published and whose approval matches its current words is shown to anyone.", fields: [
     T("title", "text", "The item's name, as shown."),
@@ -89,6 +89,7 @@ if (missing.length) {
 
 // Galleries made before an option existed get it now.
 try { blob("changeTable", { table: "gallery_items", changeFields: [{ field: "status", addOptions: ["deleted"], colors: { deleted: "red" } }] }); } catch {}
+try { blob("changeTable", { table: "gallery_profile", addFields: [{ name: "published_sig", type: "text" }, { name: "preview_saved_at", type: "datetime" }] }); } catch {}
 const profile = readAll("gallery_profile")[0];
 if (!profile) {
   write([{ op: "create", table: "gallery_profile", values: { name: arg("name") || "My gallery", headline: arg("headline") || "", theme: "garden", accent: "#e8738a" } }]);

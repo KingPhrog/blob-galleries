@@ -76,6 +76,21 @@
 {@ const addPerson = () => { const e = newEmail.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { ui.toast("That doesn't look like an email"); return; } const ex = audience.find((a) => String(a.email).toLowerCase() === e); if (ex) ui.write("gallery_audience", {allowed: true, follow: true}, ex.id); else ui.write("gallery_audience", {email: e, name: "", allowed: true, follow: true, source: "manual"}); setNewEmail(""); } }
 {@ const follow = (owner) => { const ex = audience.find((a) => String(a.email).toLowerCase() === owner); if (ex) ui.write("gallery_audience", {follow: true}, ex.id); else ui.write("gallery_audience", {email: owner, name: "", allowed: false, follow: true, source: "request"}); ui.toast("Following. Refresh to bring their gallery in."); } }
 {@ const dirty = myItems.some((it) => it.status === "published" && !liveOf(it)) }
+{@ const stateSig = () => {
+  if (!me) return "";
+  const live = mine.filter((r) => liveOf(r)).slice().sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => [r.approved_sig, r.position ?? 0]);
+  const who = audience.filter((a) => a.allowed).map((a) => String(a.email || "").trim().toLowerCase()).sort();
+  const t = JSON.stringify([me.name || "", me.headline || "", me.bio || "", me.accent || "", live, who]);
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return "p1-" + h.toString(36) + "-" + t.length.toString(36);
+} }
+{@ const lookChanged = !!(me && me.preview_saved_at && (!me.published_at || Date.parse(me.preview_saved_at) > Date.parse(me.published_at) + 1000)) }
+{@ const pending = myItems.filter((it) => it.status !== "hidden" && !liveOf(it)) }
+{@ const changed = !!me && (!me.published_at || stateSig() !== me.published_sig || lookChanged) }
+{@ const sharedWith = audience.filter((a) => a.allowed).length }
+{@ const publishNow = () => ui.send("Publish my gallery: run the gallery skill's publish.mjs with --dry-run, show me what goes out and who it's shared with, then publish once I say yes.") }
+{@ const approveAll = () => { pending.forEach((it) => ui.write("gallery_items", {status: "published", approved_sig: sigOf(it)}, it.id)); ui.toast("Approved " + pending.length + (pending.length === 1 ? " item" : " items") + ". Publish to share."); } }
 
 {@ const requestGallery = () => {
   const e = askEmail.trim().toLowerCase();
@@ -100,19 +115,20 @@
         <Text size="sm" color="secondary" maxLines={1}>{home ? (newCount ? newCount + (newCount === 1 ? " gallery updated since you last looked." : " galleries updated since you last looked.") : "Galleries the people you're connected with on Blob shared with you.") : isMe ? "What you show, how it looks, and who sees it." : "Shared with you by " + gal.owner}</Text>
       </Col>
     </Row>
-    <Row gap={2}>
-      {home && me && me.hub_item && <Button variant="ghost" onClick={() => ui.open("https://" + String(me.hub_url || "").replace(/^https:\/\//, "").replace(/[^a-z0-9.\/-]/g, ""))}>Website</Button>}
+    <Row gap={2} align="center">
       {home && <Button variant="ghost" onClick={() => ui.send("Check for galleries shared with me and add any new Blob contacts to my gallery list (run the gallery skill's sync.mjs), and tell me what came in.")}>Refresh</Button>}
-      {home && me && <Button onClick={() => { setWho("me"); setPick(""); setMode("view"); }}>My gallery</Button>}
-      {isMe && <Button variant="soft" onClick={() => ui.ask("Turn my project at ~/Code/ into a gallery item with the gallery skill")}>Add a project</Button>}
+      {home && me && <Button variant="outline" onClick={() => { setWho("me"); setPick(""); setMode("view"); }}>My gallery</Button>}
+      {me && (changed
+        ? <Button variant="solid" onClick={publishNow}><Row gap={2} align="center"><Box size={8} radius="full" background="amber-solid" />{me.published_at ? "Publish changes" : "Publish"}</Row></Button>
+        : <Tooltip content={"Shared with " + sharedWith + (sharedWith === 1 ? " person" : " people") + ". Nothing new to publish."}><Button variant="soft" disabled>Published</Button></Tooltip>)}
     </Row>
   </Row>
 
   {!me && (
-    <Card variant="soft" gap={3} padding={5}>
-      <Row gap={3} align="center"><Icon name="flower-2" size={22} color="pink" /><Title size="md">Plant your gallery</Title></Row>
-      <Text size="sm" color="secondary">Set up your gallery's tables, then turn a project into your first item. Nothing is shared until you approve an item and publish.</Text>
-      <Row><Button onClick={() => ui.send("Set up my Blob gallery with the gallery skill (run setup.mjs with my name), then add my Blob contacts to my gallery list and check for galleries shared with me (run sync.mjs).")}>Set up my gallery</Button></Row>
+    <Card gap={4} padding={6}>
+      <Row gap={3} align="center"><Icon name="sparkles" size={22} color="amber" /><Title size="lg">Make your gallery</Title></Row>
+      <Text color="secondary">Blob looks through your projects and asks which to show, then asks what your gallery should look like (a library with your projects as books, a phone with them as apps, anything) and builds it. You look it over and press Publish. Takes about ten minutes.</Text>
+      <Row><Button variant="solid" onClick={() => ui.send("Set up my Blob gallery: start the gallery skill's guided setup in a new session.")}>Get started</Button></Row>
     </Card>
   )}
 
@@ -197,6 +213,18 @@
         </Col>
       )}
 
+      {isMe && me && pending.length > 0 && (
+        <Card variant="soft" gap={2} padding={4}>
+          <Row justify="between" align="center" gap={3} wrap>
+            <Col gap={0} flex={1} minWidth={0}>
+              <Text weight="semibold">{pending.length + (pending.length === 1 ? " item waits" : " items wait") + " for your OK"}</Text>
+              <Text size="xs" color="secondary" maxLines={2}>{pending.map((it) => str(it.title, 30)).join(", ")}. Only approved items go out when you publish.</Text>
+            </Col>
+            <Row gap={2}><Button variant="ghost" onClick={() => setMode("edit")}>Review</Button><Button variant="solid" onClick={approveAll}>Approve all</Button></Row>
+          </Row>
+        </Card>
+      )}
+
       {isMe && me && mode === "view" && (
         <Card variant="soft" gap={3} padding={5}>
           <Row gap={3} align="center"><Box size={12} radius="full" background={gal.accent} /><Title size="md">Your gallery</Title></Row>
@@ -205,7 +233,8 @@
             {safeSite(me.preview_item) && <Button onClick={() => ui.open(safeSite(me.preview_item))}>Walk in (preview)</Button>}
             {safeSite(me.site_item) && <Button variant="outline" onClick={() => ui.open(safeSite(me.site_item))}>What others see</Button>}
             {!me.preview_item && <Button onClick={() => ui.ask("Design my gallery with the gallery-design skill so it looks like ")}>Build my gallery</Button>}
-            <Button variant="soft" onClick={() => ui.ask("Redesign my gallery site with the gallery-design skill so it looks like ")}>Change the look</Button>
+            <Button variant="outline" onClick={() => ui.ask("Redesign my gallery site with the gallery-design skill so it looks like ")}>Change the look</Button>
+            <Button variant="outline" onClick={() => ui.send("Find more of my projects for my gallery: list them so I can pick, then add the ones I choose with the gallery skill.")}>Add projects</Button>
             {me.preview_item && <Button variant="ghost" onClick={() => ui.send("Rebuild my gallery preview with the gallery skill so it shows my latest items.")}>Refresh preview</Button>}
           </Row>
         </Card>
@@ -258,7 +287,7 @@
 
           <Card gap={3}>
             <Row justify="between" align="center"><Title size="sm">Items</Title><Text size="xs" color="tertiary">Only Live items are shared</Text></Row>
-            {myItems.length === 0 && <Text size="sm" color="secondary">No items yet. Use Add a project to turn one of your projects into a safe gallery item.</Text>}
+            {myItems.length === 0 && <Text size="sm" color="secondary">No items yet. Use Add projects to pick some.</Text>}
             {myItems.map((it, i) => (
               <Col key={it.id} gap={2}>
                 <Row gap={3} align="center">
@@ -339,7 +368,7 @@
                 <Text size="xs" color="secondary">{me.published_at ? "Last published " + String(me.published_at).slice(0, 10) + ". " + str(me.publish_note, 300) : "Not published yet."}</Text>
                 {dirty && <Text size="xs" color="red">Some items changed since you approved them and won't be shared until you approve them again.</Text>}
               </Col>
-              <Button onClick={() => ui.send("Publish my gallery: run the gallery skill's publish.mjs with --dry-run, show me what goes out and who it's shared with, then publish once I say yes.")}>Publish changes</Button>
+              <Button onClick={() => publishNow}>{changed ? "Publish changes" : "Publish again"}</Button>
             </Row>
           </Card>
         </Col>

@@ -7,7 +7,7 @@
 //
 // Only an item whose status is published AND whose approval fingerprint matches its words
 // right now goes out, and only its public fields (never withheld, scan, or private terms).
-import { FORMAT, PAGE_TITLE_MARK, LIMITS, blob, readAll, write, cleanProfile, cleanItem, scanItem, sigOf, splitTerms } from "./lib.mjs";
+import { FORMAT, PAGE_TITLE_MARK, LIMITS, blob, readAll, write, cleanProfile, cleanItem, scanItem, sigOf, splitTerms, stateSig } from "./lib.mjs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -127,7 +127,7 @@ for (const d of demoPages) {
 const now = new Date().toISOString();
 const sharedSet = new Set([...hasNow.keys(), ...done.shared].filter((e) => !done.revoked.includes(e)));
 const changes = [{ op: "change", table: "gallery_profile", id: profileRec.id, values: {
-  page_id: pageId, published_at: now,
+  page_id: pageId, published_at: now, published_sig: stateSig(profileRec, items, audience),
   publish_note: `Published ${kept.length} item(s) to ${sharedSet.size} person(s).` + (needsApproval.length ? ` Waiting for approval: ${needsApproval.join(", ")}.` : "") + (blocked.length ? ` Held back by the leak scan: ${blocked.map((b) => b.title).join(", ")}.` : "") + (done.errors.length ? ` Problems: ${done.errors.join("; ")}` : ""),
 } }];
 for (const a of audience) {

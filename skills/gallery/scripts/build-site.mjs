@@ -66,6 +66,7 @@ let baseVersion;
 if (itemId) { try { baseVersion = blob("getSpaceItem", { itemId }).item.version; } catch { baseVersion = undefined; } }
 const name = `${profile.name} · Gallery${preview ? " (preview)" : ""}`;
 const saved = blob("saveSpaceItem", { path: dir, name, opens: "nothing", ...(itemId && baseVersion ? { itemId, baseVersion } : {}) });
+if (preview) write([{ op: "change", table: "gallery_profile", id: prof.id, values: { preview_saved_at: new Date().toISOString() } }]);
 if (saved.itemId !== prof[field] || !prof[preview ? "preview_url" : "site_url"]) {
   write([{ op: "change", table: "gallery_profile", id: prof.id, values: preview ? { preview_item: saved.itemId, preview_url: saved.url } : { site_item: saved.itemId, site_url: saved.url } }]);
 }

@@ -88,6 +88,19 @@ export function sigOf(it) {
   return "v1-" + h.toString(36) + "-" + s.length.toString(36);
 }
 
+// What a publish would send, fingerprinted: profile words, approved items (by approval and
+// place), and who sees it. publish.mjs stores it; the Galleries pane computes the same from
+// the live tables and lights up Publish when they differ. Keep in step with mods/galleries.ui.
+export function stateSig(profile, items, audience) {
+  const live = items.filter((r) => r.status === "published" && r.approved_sig && r.approved_sig === sigOf(r))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id))).map((r) => [r.approved_sig, r.position ?? 0]);
+  const who = audience.filter((a) => a.allowed).map((a) => String(a.email || "").trim().toLowerCase()).sort();
+  const s = JSON.stringify([profile.name || "", profile.headline || "", profile.bio || "", profile.accent || "", live, who]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return "p1-" + h.toString(36) + "-" + s.length.toString(36);
+}
+
 // Things that must never leave in a gallery item: keys and tokens, contact details,
 // machine paths and internal hosts, and the owner's own private terms.
 const SECRET_PATTERNS = [
