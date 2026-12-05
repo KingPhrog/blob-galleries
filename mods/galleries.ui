@@ -142,7 +142,7 @@
               <Text weight="semibold" maxLines={1}>{str(p.name, 40) || str(p.owner, 40)}</Text>
               <Text size="xs" color="secondary" maxLines={2}>{str(p.headline, 120) || " "}</Text>
               <Row gap={2} align="center" justify="between">
-                <Text size="xs" color="tertiary">{(p.items || peerItemCount(p.owner)) + " projects"}</Text>
+                <Text size="xs" color="tertiary">{(p.items || peerItemCount(p.owner)) + ((p.items || peerItemCount(p.owner)) === 1 ? " project" : " projects")}</Text>
                 {isNew(p) ? <Badge color="amber">Updated</Badge> : p.site_check === "verified" ? <Badge color="green">Checked</Badge> : p.site_check === "blocked" ? <Badge color="red">Blocked</Badge> : <Badge color="gray">List only</Badge>}
               </Row>
             </Col>
