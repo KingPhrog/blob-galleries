@@ -137,13 +137,15 @@
       {okPeers.map((p) => (
         <Press key={p.id} radius="xl" border clip hoverBackground="surface-secondary" onPress={() => openPeer(p)}>
           <Col gap={0}>
-            <Box height={84} background={"linear-gradient(135deg, " + safeColor(p.accent, "#e8738a") + ", #1f1410)"} />
+            <Row height={84} justify="end" align="start" padding={2} background={"linear-gradient(135deg, " + safeColor(p.accent, "#e8738a") + ", #1f1410)"}>
+              {isNew(p) && <Tooltip content="Updated since you last looked"><Box size={10} radius="full" background="amber-solid" border="2px solid #ffffff" /></Tooltip>}
+            </Row>
             <Col gap={1} padding={3}>
               <Text weight="semibold" maxLines={1}>{str(p.name, 40) || str(p.owner, 40)}</Text>
               <Text size="xs" color="secondary" maxLines={2}>{str(p.headline, 120) || " "}</Text>
               <Row gap={2} align="center" justify="between">
                 <Text size="xs" color="tertiary">{(p.items || peerItemCount(p.owner)) + ((p.items || peerItemCount(p.owner)) === 1 ? " project" : " projects")}</Text>
-                {isNew(p) ? <Badge color="amber">Updated</Badge> : p.site_check === "verified" ? <Badge color="green">Checked</Badge> : p.site_check === "blocked" ? <Badge color="red">Blocked</Badge> : <Badge color="gray">List only</Badge>}
+                {p.site_check === "blocked" && <Badge color="red">Blocked</Badge>}
               </Row>
             </Col>
           </Col>
