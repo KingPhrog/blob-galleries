@@ -124,11 +124,37 @@ for (const d of demoPages) {
   }
 }
 
+// ---- verify it really went out -------------------------------------------------------
+// Read everything back as it now stands and compare it with what was meant to go out.
+const problems = [...done.errors];
+try {
+  const back = blob("readPage", { table: "pages", recordId: pageId });
+  const find = (bs) => { for (const b of bs || []) { if (b.type === "code" && String(b.text || "").includes(FORMAT)) return b.text; const i = find(b.children); if (i) return i; } return null; };
+  const m = JSON.parse(find(back.blocks) || "null");
+  const titles = (m?.items || []).map((x) => x.title).join("|");
+  if (titles !== manifest.items.map((x) => x.title).join("|")) problems.push("the gallery page doesn't hold the approved items");
+} catch (e) { problems.push("couldn't read the gallery page back: " + e.message.slice(0, 120)); }
+try {
+  const acc = new Set((blob("listAccess", { thing: { pageId } }).people || []).map((p) => String(p.email || "").toLowerCase()));
+  for (const e of wanted.keys()) if (!acc.has(e)) problems.push(`${e} can't open the gallery page`);
+  for (const e of toRevoke) if (acc.has(e)) problems.push(`${e} can still open the gallery page`);
+} catch (e) { problems.push("couldn't check who has the page: " + e.message.slice(0, 120)); }
+if (profileRec.site_item) {
+  try {
+    const acc = new Set((blob("listAccess", { thing: { pageId: "i_" + profileRec.site_item } }).people || []).map((p) => String(p.email || "").toLowerCase()));
+    for (const e of wanted.keys()) if (!acc.has(e)) problems.push(`${e} can't open the gallery site`);
+    const data = blob("readSpaceItemFile", { itemId: profileRec.site_item, path: "/gallery-data.js" }).content || "";
+    for (const it of manifest.items) if (!data.includes(JSON.stringify(it.title))) problems.push(`the gallery site is missing ${it.title}`);
+    for (const r of items) if (!manifest.items.some((x) => x.title === r.title) && r.title && data.includes(JSON.stringify(String(r.title)))) problems.push(`the gallery site still shows ${r.title}, which isn't approved`);
+  } catch (e) { problems.push("couldn't check the gallery site: " + e.message.slice(0, 120)); }
+}
+const verified = problems.length === 0;
+
 const now = new Date().toISOString();
 const sharedSet = new Set([...hasNow.keys(), ...done.shared].filter((e) => !done.revoked.includes(e)));
 const changes = [{ op: "change", table: "gallery_profile", id: profileRec.id, values: {
-  page_id: pageId, published_at: now, published_sig: stateSig(profileRec, items, audience),
-  publish_note: `Published ${kept.length} item(s) to ${sharedSet.size} person(s).` + (needsApproval.length ? ` Waiting for approval: ${needsApproval.join(", ")}.` : "") + (blocked.length ? ` Held back by the leak scan: ${blocked.map((b) => b.title).join(", ")}.` : "") + (done.errors.length ? ` Problems: ${done.errors.join("; ")}` : ""),
+  page_id: pageId, ...(verified ? { published_at: now, published_sig: stateSig(profileRec, items, audience) } : {}),
+  publish_note: (verified ? `Published and checked: ${kept.length} item(s), shared with ${sharedSet.size} person(s).` : `Publish didn't fully go through: ${problems.join('; ')}.`) + (needsApproval.length ? ` Waiting for approval: ${needsApproval.join(", ")}.` : "") + (blocked.length ? ` Held back by the leak scan: ${blocked.map((b) => b.title).join(", ")}.` : "") + (done.errors.length ? ` Problems: ${done.errors.join("; ")}` : ""),
 } }];
 for (const a of audience) {
   const e = String(a.email || "").trim().toLowerCase();
@@ -137,5 +163,6 @@ for (const a of audience) {
   if (!shared && a.shared_at) changes.push({ op: "change", table: "gallery_audience", id: a.id, values: { shared_at: null } });
 }
 write(changes);
-console.log(JSON.stringify({ ok: true, ...plan, page: `blob-cloud:table/pages/record/${pageId}`, ...done }, null, 2));
+console.log(JSON.stringify({ ok: verified, verified, problems, ...plan, page: `blob-cloud:table/pages/record/${pageId}`, ...done }, null, 2));
+if (!verified) process.exit(1);
 

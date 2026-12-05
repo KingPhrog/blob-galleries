@@ -15,7 +15,7 @@ Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with
 | `add-item.mjs draft.json [--project DIR] [--demo-dir DIR] [--check]` | Cleans and leak-scans a drafted item; adds it as a draft only if clean. |
 | `build-site.mjs --dir DIR [--preview]` | Builds their gallery site in DIR (from the Space, else a template), writes its data, checks every file, and saves it. `--preview` is their private copy with drafts. |
 | `approve.mjs --all \| --ids r_1,r_2` | Approves items exactly as they read now, only on the owner's yes to those words. |
-| `publish.mjs [--dry-run] [--site-dir DIR]` | Writes approved items to their gallery page, rebuilds the shared site from approved items (with `--site-dir`), and shares both with their audience. |
+| `publish.mjs [--site-dir DIR] [--dry-run]` | Publishes at once: writes approved items to their gallery page, rebuilds the shared site from approved items (with `--site-dir`), shares both with their audience, then reads it all back to confirm it went out. |
 | `sync.mjs` | Adds their Blob contacts to the audience list and copies in galleries shared with them. |
 
 ## The safety model, which every step keeps
@@ -25,7 +25,7 @@ Scripts are in `scripts/` beside this file (Node 20, no packages). Run them with
 3. **Identity comes from Blob.** A shared gallery's owner is the Personal Blob says the page lives in, never the name it gives itself; the page shows that email under every peer's name. Galleries from people the user doesn't follow are held as pending with nothing copied in.
 4. **The owner approves exact words.** The skill adds items as `draft`. Approval stores a fingerprint of the item's words, from the owner's Approve (or Approve all) in Galleries, or from `approve.mjs` once they've seen those exact words in chat and said yes; publishing skips any item whose words changed since. Never approve on your own judgment or with words they haven't seen.
 5. **Private stays private.** Only name, headline, bio, theme, accent, and each item's public fields are ever published. `withheld`, `scan`, and `private_terms` never leave the user's tables.
-6. **Every share is the user's ask.** Publish runs a dry run first, shows who it shares with and which demos it opens up, and goes ahead on their yes (a press of Publish on the page counts as asking to publish, not as a yes to a plan they haven't seen).
+6. **Every share is the user's ask.** Sharing goes only to people the owner switched on under Who sees it, and only when they press Publish or ask to publish, which is the go-ahead; afterwards it's read back to confirm what actually went out.
 
 ## Gallery sites: any look, safely
 
@@ -48,7 +48,7 @@ Start it **in a new session** whenever Galleries was just installed for someone,
 2. **Pick projects.** Find their projects (folders under their code and GitHub folders, their Space's apps and sites; skip scratch, coursework they wouldn't show, and empty folders), and show them as one checklist card, a line each, newest first, with a field for anything off-limits (clients, codenames, unreleased work). Nothing is picked for them.
 3. **Draft and approve together.** For each one they pick, draft its item (Turn a project into a gallery item, below) and add it with `add-item.mjs`. Then show every drafted item's title, tagline, and description in one card with Looks good and Change something. On Looks good, run `approve.mjs --all`; on a change, edit those words and show them again.
 4. **Choose a look.** Ask what their gallery should look like, as buttons: a library with the projects as books, a phone home screen with them as apps, a bar with them as bottles, a greenhouse with them as plants, an arcade with them as cabinets, and Something else. Build it with the gallery-design skill and save the preview.
-5. **Hand off.** Show one screenshot, then tell them: open Galleries › My gallery › Walk in to look; when they're happy, press **Publish** at the top of Galleries (it lights up when there's something new), which asks who should see it. Offer their Blob contacts as a checklist if they'd like to choose now.
+5. **Hand off.** Show one screenshot, then tell them: open Galleries › My gallery › Walk in to look; when they're happy, press **Publish** at the top of Galleries (it lights up when there's something new), which publishes right away to whoever is switched on under Who sees it. Offer their Blob contacts as a checklist if they'd like to choose now.
 
 ## Turn a project into a gallery item
 
@@ -80,8 +80,14 @@ When `gallery_profile` doesn't exist: `node scripts/setup.mjs --name "<their nam
 
 ## Publish
 
-1. `node scripts/publish.mjs --dry-run`. Show them, briefly, in one card with Publish and Not yet: the items going out, any waiting for approval or held back by the scan, who the page will be shared with or unshared from, and which Space items (demos) will be shared view-only with those people.
-2. On their yes, `node scripts/publish.mjs --site-dir <scratch folder>` (the folder holding their gallery site; leave the flag out when they have none). It writes the page `"<Name> · Blob Gallery"` in their Private, shares it at Can view by email with each person switched on under Who sees it (the share emails them), stops sharing with anyone switched off, shares each demo item at view without lowering anyone's access, and notes the result on the profile. Report who it went to in one sentence, and any errors (a person with no Blob account can't be shared with).
+Pressing **Publish** in Galleries, or asking to publish, is the go-ahead: publish right away, with no dry run and no confirmation card.
+
+1. `node scripts/publish.mjs --site-dir <their gallery site's work folder>` (leave the flag out when they have no site). It writes the page `"<Name> · Blob Gallery"`, rebuilds the shared site from approved items only, shares both at Can view by email with each person switched on under Who sees it (the share emails them), stops sharing with anyone switched off, and shares each demo item at view without lowering anyone's access.
+2. It then **reads everything back** (the page's items, who can open the page and the site, and the site's own data) and compares it with what was meant to go out. Only a clean check counts as published: it records the time, and the Publish button goes dark. Otherwise it exits with an error and lists what didn't go through.
+3. Report in a line or two: the items that went out, who it's shared with, and that the check passed. On a failure, say exactly what didn't go through and fix it or run it again; never call it published.
+4. When no one is switched on, it still publishes (to them alone); say so, and offer their Blob contacts as a checklist to share with.
+
+`--dry-run` shows what would go out without changing anything: use it only when they ask what publishing would do.
 
 ## Updates
 

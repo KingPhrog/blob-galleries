@@ -89,7 +89,7 @@
 {@ const pending = myItems.filter((it) => it.status !== "hidden" && !liveOf(it)) }
 {@ const changed = !!me && (!me.published_at || stateSig() !== me.published_sig || lookChanged) }
 {@ const sharedWith = audience.filter((a) => a.allowed).length }
-{@ const publishNow = () => ui.send("Publish my gallery: run the gallery skill's publish.mjs with --dry-run, show me what goes out and who it's shared with, then publish once I say yes.") }
+{@ const publishNow = () => ui.send("Publish my gallery now with the gallery skill (publish.mjs with --site-dir, no dry run), then tell me what went out, who it's shared with, and whether the check after publishing passed.") }
 {@ const approveAll = () => { pending.forEach((it) => ui.write("gallery_items", {status: "published", approved_sig: sigOf(it)}, it.id)); ui.toast("Approved " + pending.length + (pending.length === 1 ? " item" : " items") + ". Publish to share."); } }
 
 {@ const requestGallery = () => {
