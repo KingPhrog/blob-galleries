@@ -238,7 +238,16 @@ export function scanSite(files, { privateTerms = [], author = false } = {}) {
         findings.push({ file: f.path, ...x });
       }
     } else {
-      for (const x of scanText(t)) if (/key|token|private key|JWT|connection/i.test(x.what)) findings.push({ file: f.path, ...x });
+      // A library address on an allowed CDN (esm.sh/three@0.170.0/examples/jsm/.../EffectComposer.js)
+      // looks like a long random token, so that one rule ignores the paths of those addresses;
+      // every other key pattern still reads the whole file, addresses included.
+      const outsideCdnPaths = t.replace(/\bhttps:\/\/([a-z0-9.\-]+)\/[^\s"'`)<>\\]*/gi, (u, host) => (ASSET_HOSTS.includes(host.toLowerCase()) && !/[?#]/.test(u) ? `https://${host}/` : u));
+      const tokenRule = SECRET_PATTERNS.find(([what]) => what === "long random token")[1];
+      for (const x of scanText(t)) {
+        if (!/key|token|private key|JWT|connection/i.test(x.what)) continue;
+        if (x.what === "long random token" && !tokenRule.test(outsideCdnPaths)) continue;
+        findings.push({ file: f.path, ...x });
+      }
     }
   }
   return findings;
