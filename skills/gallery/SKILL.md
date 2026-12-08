@@ -91,7 +91,7 @@ Pressing **Publish** in Galleries, or asking to publish, is the go-ahead: publis
 
 ## Updates
 
-Cards in Galleries show **Updated** when what someone published changed since you last opened theirs (sync stores a fingerprint of their profile, items, and site version in `gallery_peers.content_sig`; opening it writes `seen_sig`). Galleries lives only inside Blob: there's no separate website.
+Cards in Galleries show **Updated** when what someone published changed since you last opened theirs (sync stores a fingerprint of their profile, items, and site version in `gallery_peers.content_sig`; opening it writes `seen_sig`). The user's own gallery is the first card, marked You: once published it opens their shared site the same way a connection's does (or My gallery when they have no site), shows an amber dot when they have changes not yet published, and before they publish it says Not published and opens My gallery to approve and publish. With no profile yet, that card is Make your gallery, which starts the guided setup. Galleries lives only inside Blob: there's no separate website.
 
 ## Inviting someone
 
